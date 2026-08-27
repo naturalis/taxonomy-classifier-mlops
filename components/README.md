@@ -1,14 +1,18 @@
 ---
-title: H3 Azure ML Pipeline Components
-description: Azure ML SDK v2 command-component skeletons for the four H3 MVP pipeline stages
-author: AI Sequence Identification Team
-ms.date: 2026-07-09
+title: Azure ML Pipeline Components
+description: Azure ML SDK v2 command components for the four pipeline stages
+author: Naturalis
+ms.date: 2026-08-27
 ms.topic: reference
 ---
 
-## H3 Azure ML Pipeline Components
+## Azure ML Pipeline Components
 
-Azure ML SDK v2 command-component definitions for the four H3 MVP pipeline stages. These are the executable form of the typed contracts in [src/taxonomy_classifier_mlops/pipelines/contracts.py](../src/taxonomy_classifier_mlops/pipelines/contracts.py) (US-1.1.1) and back the pipeline plan in [6_h3_mvp_epics.md](../docs/workplan/6_h3_mvp_epics.md).
+Azure ML SDK v2 command-component definitions for the four pipeline stages. These are the
+executable form of the typed contracts in
+[src/taxonomy_classifier_mlops/pipelines/contracts.py](../src/taxonomy_classifier_mlops/pipelines/contracts.py)
+and are driven by the stage entrypoints under
+[src/taxonomy_classifier_mlops/pipelines/entrypoints/](../src/taxonomy_classifier_mlops/pipelines/entrypoints).
 
 ## Components
 
@@ -16,7 +20,7 @@ Azure ML SDK v2 command-component definitions for the four H3 MVP pipeline stage
 |------|-----------|-------------|
 | [dataset/component.yml](dataset/component.yml) | `h3_dataset` | `h3-cpu` |
 | [training/component.yml](training/component.yml) | `h3_training` | `h3-gpu-train` |
-| [inference/component.yml](inference/component.yml) | `h3_inference` | `h3-cpu` |
+| [inference/component.yml](inference/component.yml) | `h3_inference` | `h3-gpu-train` |
 | [evaluation/component.yml](evaluation/component.yml) | `h3_evaluation` | `h3-cpu` |
 
 ## Design notes
@@ -28,9 +32,11 @@ Azure ML SDK v2 command-component definitions for the four H3 MVP pipeline stage
 
 ## Status
 
-Skeletons only: the `command` entrypoints (`taxonomy_classifier_mlops.pipelines.entrypoints.*`) are wired in Phase 2 of the productionisation plan, when the omni_finetuning and dnabert spike bodies are ported into `src/`.
+Wired and runnable: each component's `command` invokes its entrypoint
+(`taxonomy_classifier_mlops.pipelines.entrypoints.*`), and `code: ../../src` uploads the
+first-party package so those modules are importable on the compute.
 
-## Validate (once entrypoints and environments exist)
+## Validate
 
 ```bash
 az ml component create --file training/component.yml \
