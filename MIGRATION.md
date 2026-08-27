@@ -1,0 +1,56 @@
+# Migration plan and decision record
+
+This document tracks the extraction of the production MLOps pipeline from
+`naturalis/ai-sequence-identification` into this blueprint repository. It is the working
+checklist during migration; durable decisions also live as ADRs under [docs/adr/](docs/adr).
+
+## Confirmed decisions
+
+| Topic | Decision |
+|-------|----------|
+| Scope | Move the whole production blueprint: core package, components, jobs, environments, infra, tests, CI, scripts, MLOps ADRs. Exclude harness, H1/H2, EDA, spikes. |
+| Package name | `taxonomy_classifier_mlops` (repo `taxonomy-classifier-mlops`). |
+| Distribution | Source install (`pip install -e .`); wheel/dependency model deferred (ADR 002). |
+| Framework/domain split | Target `core`/`domain` seam; move whole first, refactor later (ADR 003). |
+| Scripts | Essential; included. |
+| Sample data | Generate a small, license-clean sample dataset from the datastores. |
+| Reference DB | Consumer-supplied; validated by a reference-mode gate + report (ADR 009). |
+| Infra | Reusable Terraform module + per-env roots; parameterized naming. |
+| State backend | azurerm (Azure Storage) with azuread auth; one state key per env. |
+| Auth | GitHub OIDC federated credentials to Azure; no long-lived secrets. |
+| Secrets | `.tfvars` gitignored + `.example` templates; runtime secrets via Key Vault. |
+| CI | Two-tier: fast PR gate (lint+unit) + Azure-gated validate on smoke jobs. |
+| Environments | Pinned CPU/GPU images; build+push to ACR; versioned; Python 3.10 floor. |
+| ADR versioning | Fresh series in this repo with provenance notes to the originating ADRs (ADR 002). |
+| Repo relationship | Fork-and-freeze now; converge to blueprint-as-dependency later (ADR 002). |
+| Git history | None imported; verify no legacy-framework references transfer (ADR 002). |
+| Harness convergence | Production path only in v1; converge experiments onto typed components later (ADR 010). |
+| Docs | All must-haves: README golden path, diagrams, ADR index, assumptions, AGENTS.md, per-area instructions, runbooks, CONTRACTS.md. |
+
+## Phase checklist
+
+- [x] **P0** — Scaffold: structure, package skeleton, tooling (pyproject, pre-commit, flake8,
+  gitignore), CI skeleton, ADR 001/002/003, this tracker.
+- [ ] **P1** — Move the core package as `taxonomy_classifier_mlops`; rename imports; tests green.
+- [ ] **P2** — Move components, environments, scripts; template the jobs.
+- [ ] **P3** — Refactor infra into a reusable module + per-env roots.
+- [ ] **P4** — Two-tier CI (fast PR gate + Azure-gated validate) with OIDC.
+- [ ] **P5** — Reference DB validation gate + `reference_validation_report.json` (ADR 009).
+- [ ] **P6** — Generate the sample dataset from the datastores.
+- [ ] **P7** — Docs: quickstart, diagrams, runbooks, CONTRACTS.md, AGENTS.md, instructions.
+- [ ] **P8** — Verify no legacy-framework references; introduce framework/domain seam (ADR 003); tests green.
+- [ ] **P9** — Review and push.
+
+## Source mapping (originating project → blueprint)
+
+| Originating (`ai-sequence-identification`) | Blueprint |
+|--------------------------------------------|-----------|
+| `src/ai_sequence_identification/` | `src/taxonomy_classifier_mlops/` |
+| `components/` | `components/` |
+| `jobs/` | `jobs/` (templated) |
+| `environments/` | `environments/` |
+| `infra/h1h3/` | `infra/` (module + env roots) |
+| `tests/` | `tests/` |
+| `scripts/` | `scripts/` |
+| `docs/adr_mlops/` (ADR 001–007 + diagrams) | `docs/adr/` + `docs/diagrams/` |
+| `.github/workflows/ci.yml` | `.github/workflows/` |

@@ -1,0 +1,60 @@
+# taxonomy-classifier-mlops
+
+A Naturalis **MLOps blueprint** for taxonomy-classification experimentation on Azure ML.
+
+Clone it, provision Azure with Terraform, and run a four-stage pipeline —
+**dataset → training → inference → evaluation** — on your own sequence data via configuration.
+The blueprint ships typed pipeline contracts, reproducible environments, infrastructure as code,
+a test suite, CI, and documentation designed for both people and AI agents to consume.
+
+> Status: under construction. This repository is being extracted from
+> `naturalis/ai-sequence-identification`; see [MIGRATION.md](MIGRATION.md) for progress.
+
+## What's inside
+
+| Area | Path | Purpose |
+|------|------|---------|
+| Core package | `src/taxonomy_classifier_mlops/` | Pipeline logic behind typed contracts |
+| Components | `components/` | Azure ML SDK v2 command components (one per stage) |
+| Jobs | `jobs/` | Runnable smoke jobs and templated experiment pipelines |
+| Environments | `environments/` | Reproducible CPU/GPU Docker images |
+| Infrastructure | `infra/` | Terraform module + per-environment roots |
+| Tests | `tests/` | Five-tier pytest suite |
+| Docs | `docs/` | ADRs, diagrams, runbooks, contracts, agent guidance |
+
+## Golden path (target)
+
+The blueprint's goal is a five-step path from clone to an evaluated experiment:
+
+```bash
+# 1. Provision Azure (workspace, compute, RBAC) for your environment.
+cd infra/envs/dev && terraform init -backend-config=dev.tfbackend && terraform apply
+
+# 2. Register environments and components into the workspace.
+scripts/register.sh            # az ml environment/component create
+
+# 3. Validate your reference database and build a dataset.
+az ml job create -f jobs/dataset_smoke.yml
+
+# 4. Run the end-to-end smoke pipeline (dataset -> train -> infer -> eval).
+az ml job create -f jobs/mlops_e2e_smoke.yml
+
+# 5. Read the evaluation report produced in the run's outputs.
+```
+
+Detailed, verified instructions land with each migration phase; see
+[docs/runbooks/](docs/runbooks) once populated.
+
+## Documentation
+
+* [Architecture decision records](docs/adr/README.md) — why the blueprint is built this way.
+* [Contracts reference](docs/CONTRACTS.md) — each component's inputs/outputs mapped to the typed
+  contracts (for wiring pipelines without reading code).
+* [Agent guidance](AGENTS.md) — machine-readable conventions for AI assistants.
+* [Migration plan](MIGRATION.md) — scope, decisions, and phase checklist.
+
+## Requirements
+
+* Python ≥ 3.11 for development (the GPU runtime pins Python 3.10; code targets the 3.10 floor).
+* An Azure subscription with permission to create an Azure ML workspace and supporting resources.
+* Terraform and the Azure CLI for provisioning.
