@@ -40,8 +40,8 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
   Azure-gated (OIDC) `az ml job validate` on smoke pipelines. OIDC login-check workflow ported.
 - [ ] **P5** — Reference DB validation gate + `reference_validation_report.json` (ADR 009).
 - [ ] **P6** — Generate the sample dataset from the datastores.
-- [ ] **P7** — Docs: CONTRACTS.md and architecture diagrams done; ported ADRs, quickstart, and
-  runbooks pending.
+- [x] **P7** — Docs: CONTRACTS.md, architecture diagrams, ported ADRs (004–008, 011) with
+  provenance, runbooks, and README golden path.
 - [ ] **P8** — Verify no legacy-framework references; introduce framework/domain seam (ADR 003); tests green.
 - [ ] **P9** — Review and push.
 
