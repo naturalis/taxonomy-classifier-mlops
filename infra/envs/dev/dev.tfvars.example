@@ -1,0 +1,106 @@
+# Example tfvars for the dev environment.
+# Copy to dev.tfvars and fill in the placeholders for your environment.
+#
+#   cp dev.tfvars.example dev.tfvars
+#
+# dev.tfvars is gitignored. Do NOT commit real Entra group object IDs or
+# environment-specific storage account names.
+
+subscription_id = "<azure-subscription-id>"
+environment     = "dev"
+name_prefix     = "taxmlops"
+project         = "taxonomy-classifier-mlops"
+
+# Entra ID group object IDs. Replace with the groups for your tenant.
+platform_admin_group_object_ids = [
+  "<entra-group-object-id-1>",
+  "<entra-group-object-id-2>",
+]
+
+ml_engineer_group_object_ids = [
+  "<entra-group-object-id-1>",
+  "<entra-group-object-id-2>",
+]
+
+data_scientist_group_object_ids = [
+  "<entra-group-object-id-1>",
+  "<entra-group-object-id-2>",
+]
+
+# AML compute clusters. Sized to the default `Standard NCASv3_T4 Family vCPUs`
+# quota of 16 vCPUs (4 nodes of NC4as_T4_v3, shared by Dedicated + LowPriority).
+# Request a quota increase before raising max_instances beyond this.
+aml_compute_clusters = {
+  # Primary LowPriority pool — cheap, preemptible.
+  gpu_t4_lowpri = {
+    name                     = "gpu-t4-lowpri"
+    vm_size                  = "STANDARD_NC4AS_T4_V3"
+    vm_priority              = "LowPriority"
+    min_instances            = 0
+    max_instances            = 4
+    scale_down_idle_duration = "PT10M"
+  }
+  # Dedicated fallback for jobs that cannot tolerate preemption.
+  gpu_t4_dedicated = {
+    name                     = "gpu-t4-dedicated"
+    vm_size                  = "STANDARD_NC4AS_T4_V3"
+    vm_priority              = "Dedicated"
+    min_instances            = 0
+    max_instances            = 1
+    scale_down_idle_duration = "PT10M"
+  }
+  # A100 LowPriority — separate NCADSA100v4 quota family.
+  gpu_a100_lowpri = {
+    name                     = "gpu-a100-lowpri"
+    vm_size                  = "STANDARD_NC24ADS_A100_V4"
+    vm_priority              = "LowPriority"
+    min_instances            = 0
+    max_instances            = 2
+    scale_down_idle_duration = "PT10M"
+  }
+  # Secondary A100 LowPriority pool (shares the NCADSA100v4 quota family).
+  gpu_a100_lowpri_secondary = {
+    name                     = "gpu-a100-lowpri-secondary"
+    vm_size                  = "STANDARD_NC24ADS_A100_V4"
+    vm_priority              = "LowPriority"
+    min_instances            = 0
+    max_instances            = 2
+    scale_down_idle_duration = "PT10M"
+  }
+}
+
+# Pre-existing ADLS Gen2 storage accounts that back projectdata-style datastores.
+# Each account must already exist with is_hns_enabled = true and the
+# containers referenced below in datastore_definitions.
+projectdata_storage_accounts = [
+  {
+    projectdata_storage_account_name        = "<reference-and-sequences-storage-account-name>"
+    projectdata_storage_resource_group_name = "<resource-group-containing-storage-account>"
+  },
+  {
+    projectdata_storage_account_name        = "<blastresults-storage-account-name>"
+    projectdata_storage_resource_group_name = "<resource-group-containing-storage-account>"
+  }
+]
+
+# AML datastore definitions.
+#
+# storage_account must be the exact projectdata_storage_account_name value of an
+# entry in projectdata_storage_accounts above. Containers must already exist.
+datastore_definitions = [
+  {
+    datastore_name  = "projectdata"
+    filesystem_name = "referencedata"
+    storage_account = "<reference-and-sequences-storage-account-name>"
+  },
+  {
+    datastore_name  = "sequences"
+    filesystem_name = "sequences"
+    storage_account = "<reference-and-sequences-storage-account-name>"
+  },
+  {
+    datastore_name  = "blastresults"
+    filesystem_name = "blastresults"
+    storage_account = "<blastresults-storage-account-name>"
+  }
+]

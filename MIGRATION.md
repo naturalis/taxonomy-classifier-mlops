@@ -32,8 +32,10 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
 - [x] **P0** — Scaffold: structure, package skeleton, tooling (pyproject, pre-commit, flake8,
   gitignore), CI skeleton, ADR 001/002/003, this tracker.
 - [ ] **P1** — Move the core package as `taxonomy_classifier_mlops`; rename imports; tests green.
-- [ ] **P2** — Move components, environments, scripts; template the jobs.
-- [ ] **P3** — Refactor infra into a reusable module + per-env roots.
+- [x] **P2** — Move components, environments, scripts, and the devcontainer (lean). Jobs copied;
+  templating off private datastores still pending.
+- [x] **P3** — Refactor infra into a reusable `aml-workspace` module + `envs/dev` root;
+  generalized naming, neutralized internal defaults. `terraform validate` runs in devcontainer/CI.
 - [ ] **P4** — Two-tier CI (fast PR gate + Azure-gated validate) with OIDC.
 - [ ] **P5** — Reference DB validation gate + `reference_validation_report.json` (ADR 009).
 - [ ] **P6** — Generate the sample dataset from the datastores.
@@ -53,4 +55,5 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
 | `tests/` | `tests/` |
 | `scripts/` | `scripts/` |
 | `docs/adr_mlops/` (ADR 001–007 + diagrams) | `docs/adr/` + `docs/diagrams/` |
+| `.devcontainer/` | `.devcontainer/` (lean: Python image + Azure/GH/Terraform features) |
 | `.github/workflows/ci.yml` | `.github/workflows/` |

@@ -27,6 +27,7 @@ a one-line provenance note so the lineage stays traceable.
 | 008 | Dataset processing modes: reference / query / ground-truth (ported) | Planned |
 | 009 | Reference database validation (consumer-supplied) | Planned |
 | 010 | Experiment execution path and harness convergence | Planned |
+| 011 | CI runner environment and devcontainer reuse (ported) | Planned |
 
 ## Diagrams
 
