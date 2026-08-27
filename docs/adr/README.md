@@ -25,7 +25,7 @@ a one-line provenance note so the lineage stays traceable.
 | 006 | [Artifact naming, retention, and run linkage](adr_006_artifact_management.md) (ported) | Accepted |
 | 007 | [Testing strategy and validation tooling](adr_007_testing_strategy.md) (ported) | Accepted |
 | 008 | [Dataset processing modes: reference / query / ground-truth](adr_008_dataset_processing_modes.md) (ported) | Accepted |
-| 009 | Reference database validation (consumer-supplied) | Planned |
+| 009 | [Reference database validation (consumer-supplied)](adr_009_reference_database_validation.md) | Accepted |
 | 010 | Experiment execution path and harness convergence | Planned |
 | 011 | [CI runner environment and devcontainer reuse](adr_011_cicd_dev_environment.md) (ported) | Accepted |
 

@@ -1,4 +1,4 @@
-"""Dataset pipeline stage for the H3 MVP."""
+"""Dataset pipeline stage for taxonomy-classification experiments."""
 
 from .labels import RareCollapse, build_rare_collapse
 from .pipeline import (
@@ -15,6 +15,12 @@ from .readers import (
     iter_tabular_sequence_records,
     open_text_stream,
     resolve_fasta_sources,
+)
+from .reference_validation import (
+    ReferenceValidationReport,
+    ReferenceValidationThresholds,
+    validate_reference_table,
+    write_reference_validation_report,
 )
 from .splitting import (
     HashGroup,
@@ -47,4 +53,8 @@ __all__ = [
     "split_hash_groups",
     "subsample_train",
     "write_curated_table",
+    "ReferenceValidationReport",
+    "ReferenceValidationThresholds",
+    "validate_reference_table",
+    "write_reference_validation_report",
 ]

@@ -38,7 +38,8 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
   generalized naming, neutralized internal defaults. `terraform validate` runs in devcontainer/CI.
 - [x] **P4** — Two-tier CI: fast PR gate (lint+unit) + infra `terraform fmt/validate` + an
   Azure-gated (OIDC) `az ml job validate` on smoke pipelines. OIDC login-check workflow ported.
-- [ ] **P5** — Reference DB validation gate + `reference_validation_report.json` (ADR 009).
+- [x] **P5** — Reference DB validation gate + `reference_validation_report.json` (ADR 009):
+  `reference_validation` module, CLI entrypoint, and tests.
 - [ ] **P6** — Generate the sample dataset from the datastores.
 - [x] **P7** — Docs: CONTRACTS.md, architecture diagrams, ported ADRs (004–008, 011) with
   provenance, runbooks, and README golden path.
