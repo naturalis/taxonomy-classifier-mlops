@@ -36,10 +36,12 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
   templating off private datastores still pending.
 - [x] **P3** — Refactor infra into a reusable `aml-workspace` module + `envs/dev` root;
   generalized naming, neutralized internal defaults. `terraform validate` runs in devcontainer/CI.
-- [ ] **P4** — Two-tier CI (fast PR gate + Azure-gated validate) with OIDC.
+- [x] **P4** — Two-tier CI: fast PR gate (lint+unit) + infra `terraform fmt/validate` + an
+  Azure-gated (OIDC) `az ml job validate` on smoke pipelines. OIDC login-check workflow ported.
 - [ ] **P5** — Reference DB validation gate + `reference_validation_report.json` (ADR 009).
 - [ ] **P6** — Generate the sample dataset from the datastores.
-- [ ] **P7** — Docs: quickstart, diagrams, runbooks, CONTRACTS.md, AGENTS.md, instructions.
+- [ ] **P7** — Docs: CONTRACTS.md and architecture diagrams done; ported ADRs, quickstart, and
+  runbooks pending.
 - [ ] **P8** — Verify no legacy-framework references; introduce framework/domain seam (ADR 003); tests green.
 - [ ] **P9** — Review and push.
 

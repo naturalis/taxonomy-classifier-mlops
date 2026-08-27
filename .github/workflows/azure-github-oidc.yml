@@ -1,0 +1,36 @@
+name: Azure Login OIDC Check
+
+# Confirms the GitHub-to-Azure OIDC federated credentials work for an environment.
+# Requires repo/environment secrets AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
+# (see scripts/github_azure_oidc.sh for the one-time bootstrap).
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: "Deployment environment"
+        required: true
+        type: choice
+        options:
+          - dev
+        default: dev
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  login-check:
+    name: Azure login check for ${{ inputs.target_env }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target_env }}
+    steps:
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Verify Azure context
+        run: az account show --output table
