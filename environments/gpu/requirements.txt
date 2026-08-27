@@ -1,0 +1,17 @@
+# PyTorch + CUDA are provided by the ACPT base image; do not pin torch here.
+transformers==4.46.*
+datasets==3.1.*
+accelerate==1.1.*
+evaluate==0.4.*
+scikit-learn==1.5.*
+biopython==1.84
+pandas==2.2.*
+pyarrow==18.1.*
+pydantic==2.9.*
+azure-ai-ml==1.23.*
+mlflow==2.19.*
+azureml-mlflow==1.59.*
+# OmniDNA uses an OLMo-based backbone loaded via trust_remote_code.
+ai2-olmo==0.5.*
+einops==0.8.*
+tqdm==4.67.*

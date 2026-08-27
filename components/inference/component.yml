@@ -1,0 +1,35 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+type: command
+name: h3_inference
+display_name: H3 Batch Inference
+version: 1
+description: >-
+  Batch-score sequences with a registered model.
+  Contract: InferenceParams in taxonomy_classifier_mlops.pipelines.contracts.
+inputs:
+  model:
+    type: custom_model
+  data:
+    type: uri_file
+  max_seq_length:
+    type: integer
+    default: 512
+  batch_size:
+    type: integer
+    default: 64
+  output_format:
+    type: string
+    default: jsonl
+outputs:
+  predictions:
+    type: uri_folder
+code: ../../src
+environment: azureml:h3-gpu-train:3
+command: >-
+  python -m taxonomy_classifier_mlops.pipelines.entrypoints.inference
+  --model ${{inputs.model}}
+  --data ${{inputs.data}}
+  --max-seq-length ${{inputs.max_seq_length}}
+  --batch-size ${{inputs.batch_size}}
+  --output-format ${{inputs.output_format}}
+  --predictions ${{outputs.predictions}}

@@ -1,0 +1,30 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: h3-inference-smoke
+display_name: h3-inference-smoke-co1
+description: >-
+  End-to-end smoke run of the H3 inference stage on curated CO1 (BOLD) data.
+  Validates the GPU environment, code packaging, entrypoint CLI, model-artifact
+  load (best_model/model.pt + label_encoders.json), and batch scoring that writes
+  predictions.jsonl (one PredictionRecord per sequence). The `model` input is the
+  model_output of a completed h3-training-smoke run (see jobs/training_smoke.yml)
+  and `data` is the same curated CO1 table that run trained on; repoint both paths
+  at your own run's outputs before submitting.
+settings:
+  default_compute: azureml:gpu-t4-lowpri
+jobs:
+  inference:
+    type: command
+    component: ../components/inference/component.yml
+    inputs:
+      model:
+        type: custom_model
+        path: azureml://datastores/projectdata/paths/h3/training/co1/smoke/model_output
+        mode: download
+      data:
+        type: uri_file
+        path: azureml://datastores/projectdata/paths/h3/dataset/co1/smoke/curated/curated_taxonomy.tsv
+        mode: download
+      max_seq_length: 256
+      batch_size: 8
+      output_format: jsonl

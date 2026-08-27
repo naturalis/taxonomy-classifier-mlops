@@ -1,0 +1,57 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: h3-dataset-co1
+display_name: h3-dataset-co1-bold-20260327-slice-measure
+description: >-
+  Sampled-slice measurement run of the full CO1 dataset stage. Processes the first
+  `max_records` records from the BOLD 2026-03-27 release with the same parameters as
+  the full job, to measure runtime and peak memory before committing to the full run.
+
+  Read the split manifest after the run and extrapolate to the full ~19.3M CO1 records:
+  - `records_per_second` and `elapsed_seconds` -> expected full-run wall time.
+  - `peak_rss_mb` -> expected full-run RSS (single-pass memory scales ~linearly with
+    input_records), which drives the compute SKU choice for dataset_co1_full.yml.
+
+  Start with max_records=500000 (~2.6% of the full set). Raise toward a few million if
+  the node has headroom, to tighten the extrapolation. Keep this on a general-purpose
+  node; a slice of this size stays well within a standard SKU.
+settings:
+  default_compute: azureml:cpu-cluster
+jobs:
+  dataset:
+    type: command
+    component: ../components/dataset/component.yml
+    inputs:
+      raw:
+        type: uri_folder
+        path: azureml://datastores/projectdata/paths/BOLD/20260327
+        mode: ro_mount
+      reference_db:
+        type: uri_file
+        path: azureml://datastores/projectdata/paths/BOLD/20260327/BOLD_Public.27-Mar-2026.fasta.nal
+        mode: ro_mount
+      marker: CO1
+      refdb_source: BOLD
+      refdb_snapshot: "2026-03-27"
+      filter_marker: true
+      min_length: 200
+      max_ambiguous_fraction: 0.05
+      dedup: true
+      conflict_policy: drop
+      stratify: true
+      stratify_rank: family
+      min_stratum_size: 2
+      subsample: false
+      rare_collapse: false
+      output_format: parquet
+      write_jsonl: false
+      max_records: 500000
+    outputs:
+      curated:
+        type: uri_folder
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/bold-20260327/slice/curated
+      splits:
+        type: uri_folder
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/bold-20260327/slice/splits

@@ -1,0 +1,39 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+type: command
+name: h3_evaluation
+display_name: H3 Evaluation
+version: 1
+description: >-
+  Compare predictions against BLAST/LCA baselines and compute taxonomic metrics.
+  Contract: EvaluationParams in taxonomy_classifier_mlops.pipelines.contracts.
+inputs:
+  predictions:
+    type: uri_folder
+  baseline:
+    type: uri_file
+  truth:
+    type: uri_file
+    optional: true
+  metrics:
+    type: string
+    default: f1,hierarchical_f1,biological_consistency,confidence_binning,over_classification
+  taxonomic_levels:
+    type: string
+    default: species,genus,family
+  baseline_refs:
+    type: string
+    default: blast,lca
+outputs:
+  report:
+    type: uri_folder
+code: ../../src
+environment: azureml:h3-cpu:1
+command: >-
+  python -m taxonomy_classifier_mlops.pipelines.entrypoints.evaluation
+  --predictions ${{inputs.predictions}}
+  --baseline ${{inputs.baseline}}
+  $[[--truth ${{inputs.truth}}]]
+  --metrics ${{inputs.metrics}}
+  --taxonomic-levels ${{inputs.taxonomic_levels}}
+  --baseline-refs ${{inputs.baseline_refs}}
+  --report ${{outputs.report}}

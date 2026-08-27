@@ -1,0 +1,100 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+type: command
+name: h3_training
+display_name: H3 Training
+version: 1
+description: >-
+  Fine-tune a sequence classification model (OmniDNA-20M by default; FEAT-1.4).
+  Contract: TrainingParams in taxonomy_classifier_mlops.pipelines.contracts.
+  Epoch-level checkpoint/resume (D6) requires the job to bind model_output to a
+  persistent rw_mount datastore path so checkpoint.pt survives node preemption.
+inputs:
+  data:
+    type: uri_file
+  train_ids:
+    type: uri_file
+  val_ids:
+    type: uri_file
+  model_name:
+    type: string
+    default: zehui127/Omni-DNA-20M
+  allow_unpinned_remote_code:
+    type: boolean
+    default: false
+  encoder_mode:
+    type: string
+    default: finetune
+  taxonomic_levels:
+    type: string
+    default: phylum,class,order,family,genus
+  max_seq_length:
+    type: integer
+    default: 512
+  epochs:
+    type: integer
+    default: 10
+  batch_size:
+    type: integer
+    default: 32
+  learning_rate:
+    type: number
+    default: 0.00005
+  weight_decay:
+    type: number
+    default: 0.01
+  warmup_ratio:
+    type: number
+    default: 0.1
+  dropout:
+    type: number
+    default: 0.1
+  label_smoothing:
+    type: number
+    default: 0.1
+  gradient_accumulation_steps:
+    type: integer
+    default: 1
+  mixed_precision:
+    type: string
+    default: fp16
+  num_workers:
+    type: integer
+    default: 2
+  seed:
+    type: integer
+    default: 42
+  early_stopping_patience:
+    type: integer
+    default: 3
+  preprocessing_config:
+    type: uri_file
+    optional: true
+outputs:
+  model_output:
+    type: custom_model
+code: ../../src
+environment: azureml:h3-gpu-train:3
+command: >-
+  python -m taxonomy_classifier_mlops.pipelines.entrypoints.train
+  --data ${{inputs.data}}
+  --train-ids ${{inputs.train_ids}}
+  --val-ids ${{inputs.val_ids}}
+  --model-name ${{inputs.model_name}}
+  --allow-unpinned-remote-code ${{inputs.allow_unpinned_remote_code}}
+  --encoder-mode ${{inputs.encoder_mode}}
+  --taxonomic-levels ${{inputs.taxonomic_levels}}
+  --max-seq-length ${{inputs.max_seq_length}}
+  --epochs ${{inputs.epochs}}
+  --batch-size ${{inputs.batch_size}}
+  --learning-rate ${{inputs.learning_rate}}
+  --weight-decay ${{inputs.weight_decay}}
+  --warmup-ratio ${{inputs.warmup_ratio}}
+  --dropout ${{inputs.dropout}}
+  --label-smoothing ${{inputs.label_smoothing}}
+  --gradient-accumulation-steps ${{inputs.gradient_accumulation_steps}}
+  --mixed-precision ${{inputs.mixed_precision}}
+  --num-workers ${{inputs.num_workers}}
+  --seed ${{inputs.seed}}
+  --early-stopping-patience ${{inputs.early_stopping_patience}}
+  $[[--preprocessing-config ${{inputs.preprocessing_config}}]]
+  --output-dir ${{outputs.model_output}}

@@ -1,0 +1,63 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: h3-dataset-co1
+display_name: h3-dataset-co1-bold-20260327-train
+description: >-
+  Training-oriented CO1 dataset build from the BOLD 2026-03-27 reference. Same
+  leakage-safe, family-stratified pipeline as dataset_co1_full.yml, but with
+  subsample enabled so the train split is bounded and family-balanced for
+  fine-tuning. Validation and test are untouched; the full pre-subsample train
+  id list is retained in train_ids_full.txt.
+
+  Consumer: the training stage reads curated_taxonomy.parquet filtered by
+  train_ids.txt (the subsampled list). rare_collapse stays off here; enable it
+  if you also want rare genus/species blanked for the training label space.
+
+  Memory note: subsample bounds the TRAIN id list, not the dataset job's peak
+  memory - the single-pass build still materialises the full curated table, so
+  this job has the same ~128 GB memory profile as dataset_co1_full.yml at the
+  full ~19.3M records. Until the two-pass compact-sidecar write lands (see the
+  implementation plan), either run this on a memory-optimised node, or add
+  max_records to iterate on a cheap sampled slice for training-code refinements.
+settings:
+  default_compute: azureml:cpu-cluster
+jobs:
+  dataset:
+    type: command
+    component: ../components/dataset/component.yml
+    inputs:
+      raw:
+        type: uri_folder
+        path: azureml://datastores/projectdata/paths/BOLD/20260327
+        mode: ro_mount
+      reference_db:
+        type: uri_file
+        path: azureml://datastores/projectdata/paths/BOLD/20260327/BOLD_Public.27-Mar-2026.fasta.nal
+        mode: ro_mount
+      marker: CO1
+      refdb_source: BOLD
+      refdb_snapshot: "2026-03-27"
+      filter_marker: true
+      min_length: 200
+      max_ambiguous_fraction: 0.05
+      dedup: true
+      conflict_policy: drop
+      stratify: true
+      stratify_rank: family
+      min_stratum_size: 2
+      subsample: true
+      subsample_target: 125000
+      subsample_min_per_family: 5
+      subsample_max_per_family: 2000
+      rare_collapse: false
+      output_format: parquet
+      write_jsonl: false
+    outputs:
+      curated:
+        type: uri_folder
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/bold-20260327/train/curated
+      splits:
+        type: uri_folder
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/bold-20260327/train/splits

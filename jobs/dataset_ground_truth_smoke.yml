@@ -1,0 +1,38 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: h3-dataset-ground-truth-smoke
+display_name: h3-dataset-ground-truth-smoke
+description: >-
+  Example run of the H3 dataset stage in ground-truth mode (MLOps ADR 007):
+  cascade-clean and rare-collapse the evaluation labels for parity with the
+  training label space, then verify every row maps back to the query dataset.
+  The run fails when matched coverage (ground truth as a subset of the dataset)
+  is below the 100% threshold.
+settings:
+  default_compute: azureml:cpu-cluster
+jobs:
+  dataset_ground_truth:
+    type: command
+    component: ../components/dataset/component.yml
+    inputs:
+      mode: ground_truth
+      raw:
+        type: uri_folder
+        path: azureml://datastores/artifacts/paths/h3/ground_truth/its_labels
+        mode: ro_mount
+      reference_dataset:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/query/smoke/query_sequences.tsv
+        mode: ro_mount
+      rare_collapse_ref:
+        type: uri_file
+        path: azureml://datastores/artifacts/paths/h3/dataset/co1/curated/rare_collapse.json
+        mode: ro_mount
+      match_by: sequence_hash
+      coverage_threshold: 1.0
+      output_format: tsv
+    outputs:
+      output:
+        type: uri_folder
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/ground_truth/smoke

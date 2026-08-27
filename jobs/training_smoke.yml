@@ -1,0 +1,53 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: h3-training-smoke
+display_name: h3-training-smoke-co1
+description: >-
+  End-to-end smoke run of the H3 training stage on curated CO1 (BOLD) data.
+  Validates the GPU environment, code packaging, entrypoint CLI, OmniDNA-20M
+  model load, and a single training epoch that writes label encoders, the
+  preprocessing config, and a checkpoint. The data / train_ids / val_ids /
+  preprocessing_config inputs are the curated/ and splits/ outputs of a
+  completed h3-dataset-smoke run (see jobs/dataset_smoke.yml); repoint the
+  paths at your dataset-stage run's outputs before submitting.
+
+  model_output is pinned to a persistent rw_mount datastore path (not the
+  ephemeral per-run default) so the per-epoch checkpoint.pt survives low-priority
+  node preemption: on preemption the retried attempt resumes from that checkpoint
+  instead of restarting (Decision D6 / FEAT-1.3). The same path feeds
+  jobs/inference_smoke.yml.
+settings:
+  default_compute: azureml:gpu-t4-lowpri
+jobs:
+  training:
+    type: command
+    component: ../components/training/component.yml
+    inputs:
+      data:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/smoke/curated/curated_taxonomy.tsv
+        mode: download
+      train_ids:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/smoke/splits/train_ids.txt
+        mode: download
+      val_ids:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/smoke/splits/val_ids.txt
+        mode: download
+      preprocessing_config:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/smoke/curated/preprocessing_config.json
+        mode: download
+      model_name: zehui127/Omni-DNA-20M
+      epochs: 1
+      batch_size: 8
+      max_seq_length: 256
+      mixed_precision: fp16
+      num_workers: 0
+    outputs:
+      model_output:
+        type: custom_model
+        name: h3-co1-omnidna
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/training/co1/smoke/model_output

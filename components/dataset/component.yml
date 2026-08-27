@@ -1,0 +1,194 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+type: command
+name: h3_dataset
+display_name: H3 Dataset
+version: 1
+description: >-
+  Clean, crop, split, and register sequence datasets.
+  Contract: DatasetParams in taxonomy_classifier_mlops.pipelines.contracts.
+inputs:
+  mode:
+    type: string
+    default: reference
+  raw:
+    type: uri_folder
+  reference_db:
+    type: uri_file
+    optional: true
+  marker:
+    type: string
+    optional: true
+  refdb_source:
+    type: string
+    optional: true
+  refdb_snapshot:
+    type: string
+    optional: true
+  crop_mode:
+    type: string
+    default: fixed
+  primer_set:
+    type: string
+    optional: true
+  crop_start:
+    type: integer
+    optional: true
+  crop_end:
+    type: integer
+    optional: true
+  forward_primer:
+    type: string
+    optional: true
+  reverse_primer:
+    type: string
+    optional: true
+  primer_max_mismatches:
+    type: integer
+    default: 0
+  max_ambiguous_fraction:
+    type: number
+    default: 0.05
+  min_length:
+    type: integer
+    default: 1
+  filter_marker:
+    type: boolean
+    default: true
+  taxonomy_cleaning:
+    type: string
+    default: default_v1
+  train_fraction:
+    type: number
+    default: 0.8
+  val_fraction:
+    type: number
+    default: 0.1
+  split_seed:
+    type: integer
+    default: 42
+  dedup:
+    type: boolean
+    default: true
+  conflict_policy:
+    type: string
+    default: drop
+  stratify:
+    type: boolean
+    default: false
+  stratify_rank:
+    type: string
+    default: family
+  min_stratum_size:
+    type: integer
+    default: 2
+  subsample:
+    type: boolean
+    default: false
+  subsample_target:
+    type: integer
+    default: 125000
+  subsample_min_per_family:
+    type: integer
+    default: 5
+  subsample_max_per_family:
+    type: integer
+    default: 2000
+  rare_collapse:
+    type: boolean
+    default: false
+  rare_min_genus:
+    type: integer
+    default: 5
+  rare_min_species:
+    type: integer
+    default: 10
+  output_format:
+    type: string
+    default: tsv
+  write_jsonl:
+    type: boolean
+    default: true
+  max_records:
+    type: integer
+    default: 0
+  preprocessing_config_ref:
+    type: uri_file
+    optional: true
+  reference_dataset:
+    type: uri_file
+    optional: true
+  match_by:
+    type: string
+    default: id
+  coverage_threshold:
+    type: number
+    default: 1.0
+  rare_collapse_ref:
+    type: uri_file
+    optional: true
+outputs:
+  output:
+    type: uri_folder
+  curated:
+    type: uri_folder
+  splits:
+    type: uri_folder
+  curated_table:
+    type: uri_file
+  train_ids:
+    type: uri_file
+  val_ids:
+    type: uri_file
+  preprocessing_config:
+    type: uri_file
+code: ../../src
+environment: azureml:h3-cpu:1
+command: >-
+  python -m taxonomy_classifier_mlops.pipelines.entrypoints.dataset
+  --mode ${{inputs.mode}}
+  --raw ${{inputs.raw}}
+  $[[--reference-db ${{inputs.reference_db}}]]
+  $[[--marker ${{inputs.marker}}]]
+  $[[--refdb-source ${{inputs.refdb_source}}]]
+  $[[--refdb-snapshot ${{inputs.refdb_snapshot}}]]
+  --crop-mode ${{inputs.crop_mode}}
+  $[[--primer-set ${{inputs.primer_set}}]]
+  $[[--crop-start ${{inputs.crop_start}}]]
+  $[[--crop-end ${{inputs.crop_end}}]]
+  $[[--forward-primer ${{inputs.forward_primer}}]]
+  $[[--reverse-primer ${{inputs.reverse_primer}}]]
+  --primer-max-mismatches ${{inputs.primer_max_mismatches}}
+  --max-ambiguous-fraction ${{inputs.max_ambiguous_fraction}}
+  --min-length ${{inputs.min_length}}
+  --filter-marker ${{inputs.filter_marker}}
+  --taxonomy-cleaning ${{inputs.taxonomy_cleaning}}
+  --train-fraction ${{inputs.train_fraction}}
+  --val-fraction ${{inputs.val_fraction}}
+  --split-seed ${{inputs.split_seed}}
+  --dedup ${{inputs.dedup}}
+  --conflict-policy ${{inputs.conflict_policy}}
+  --stratify ${{inputs.stratify}}
+  --stratify-rank ${{inputs.stratify_rank}}
+  --min-stratum-size ${{inputs.min_stratum_size}}
+  --subsample ${{inputs.subsample}}
+  --subsample-target ${{inputs.subsample_target}}
+  --subsample-min-per-family ${{inputs.subsample_min_per_family}}
+  --subsample-max-per-family ${{inputs.subsample_max_per_family}}
+  --rare-collapse ${{inputs.rare_collapse}}
+  --rare-min-genus ${{inputs.rare_min_genus}}
+  --rare-min-species ${{inputs.rare_min_species}}
+  --output-format ${{inputs.output_format}}
+  --write-jsonl ${{inputs.write_jsonl}}
+  --max-records ${{inputs.max_records}}
+  --match-by ${{inputs.match_by}}
+  --coverage-threshold ${{inputs.coverage_threshold}}
+  $[[--preprocessing-config-ref ${{inputs.preprocessing_config_ref}}]]
+  $[[--reference-dataset ${{inputs.reference_dataset}}]]
+  $[[--rare-collapse-ref ${{inputs.rare_collapse_ref}}]]
+  --output ${{outputs.output}}
+  --curated ${{outputs.curated}}
+  --splits ${{outputs.splits}}
+  --curated-table-out ${{outputs.curated_table}}
+  --train-ids-out ${{outputs.train_ids}}
+  --val-ids-out ${{outputs.val_ids}}
+  --preprocessing-config-out ${{outputs.preprocessing_config}}

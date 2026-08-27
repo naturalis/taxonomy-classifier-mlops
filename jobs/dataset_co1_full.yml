@@ -1,0 +1,66 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: h3-dataset-co1
+display_name: h3-dataset-co1-bold-20260327-full
+description: >-
+  Full CO1 dataset build from the BOLD 2026-03-27 reference release. Streams the
+  release archive's FASTA member, marker-filters to CO1, crops and quality-filters,
+  deduplicates identical sequences into hash groups, and emits a leakage-safe,
+  family-stratified train/val/test split as a Parquet curated table.
+
+  Parameter choices (see docs/adr_mlops/co1_dataset_scale_implementation_plan.md):
+  - raw points at the release folder; the streaming resolver selects the archive's
+    root FASTA member (BOLD_Public.27-Mar-2026.fasta) and marker-filters to CO1
+    (the recorded P0.0 source decision: use the zip FASTA, not the COI-5P subset).
+  - dedup=true / conflict_policy=drop: identical sequences never straddle splits.
+  - stratify=true on family: rare families appear in all three splits.
+  - subsample=false: the train split is the full CO1 train set (train_ids.txt).
+    Enable subsample for a bounded, family-balanced training-oriented variant.
+  - rare_collapse=false: labels are faithful to the reference. Enable for a
+    training-oriented variant that blanks rare genus/species (train-only counts).
+  - output_format=parquet, write_jsonl=false: at ~19.3M records, curated.jsonl
+    would write a second full-size copy of every sequence; skip it.
+
+  Operational note: this is a long-running, single-node streaming job over the
+  full reference (~19.3M CO1 records after marker filtering). Review the
+  cpu-cluster SKU and job timeout before submitting; a larger memory/CPU node
+  and an increased timeout are likely required versus the smoke.
+settings:
+  default_compute: azureml:cpu-cluster
+jobs:
+  dataset:
+    type: command
+    component: ../components/dataset/component.yml
+    inputs:
+      raw:
+        type: uri_folder
+        path: azureml://datastores/projectdata/paths/BOLD/20260327
+        mode: ro_mount
+      reference_db:
+        type: uri_file
+        path: azureml://datastores/projectdata/paths/BOLD/20260327/BOLD_Public.27-Mar-2026.fasta.nal
+        mode: ro_mount
+      marker: CO1
+      refdb_source: BOLD
+      refdb_snapshot: "2026-03-27"
+      filter_marker: true
+      min_length: 200
+      max_ambiguous_fraction: 0.05
+      dedup: true
+      conflict_policy: drop
+      stratify: true
+      stratify_rank: family
+      min_stratum_size: 2
+      subsample: false
+      rare_collapse: false
+      output_format: parquet
+      write_jsonl: false
+    outputs:
+      curated:
+        type: uri_folder
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/bold-20260327/curated
+      splits:
+        type: uri_folder
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/bold-20260327/splits
