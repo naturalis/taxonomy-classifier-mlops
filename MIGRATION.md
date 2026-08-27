@@ -13,7 +13,7 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
 | Distribution | Source install (`pip install -e .`); wheel/dependency model deferred (ADR 002). |
 | Framework/domain split | Target `core`/`domain` seam; move whole first, refactor later (ADR 003). |
 | Scripts | Essential; included. |
-| Sample data | Generate a small, license-clean sample dataset from the datastores. |
+| Sample data | **Synthetic** sample dataset (generator + committed `samples/`); chosen over datastore extraction to avoid licensing constraints and keep it reproducible. |
 | Reference DB | Consumer-supplied; validated by a reference-mode gate + report (ADR 009). |
 | Infra | Reusable Terraform module + per-env roots; parameterized naming. |
 | State backend | azurerm (Azure Storage) with azuread auth; one state key per env. |
@@ -40,11 +40,13 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
   Azure-gated (OIDC) `az ml job validate` on smoke pipelines. OIDC login-check workflow ported.
 - [x] **P5** — Reference DB validation gate + `reference_validation_report.json` (ADR 009):
   `reference_validation` module, CLI entrypoint, and tests.
-- [ ] **P6** — Generate the sample dataset from the datastores.
+- [x] **P6** — Generate a **synthetic** sample dataset (no Azure, no licensing): generator script,
+  committed `samples/`, and a golden-path test.
 - [x] **P7** — Docs: CONTRACTS.md, architecture diagrams, ported ADRs (004–008, 011) with
   provenance, runbooks, and README golden path.
-- [ ] **P8** — Verify no legacy-framework references; introduce framework/domain seam (ADR 003); tests green.
-- [ ] **P9** — Review and push.
+- [ ] **P8 (deferred)** — Framework/domain seam (ADR 003, Proposed) and templating jobs off
+  private datastores are deferred to a follow-up PR to keep this migration reviewable.
+- [ ] **P9** — Final sweep (no legacy refs, tests green) and push.
 
 ## Source mapping (originating project → blueprint)
 
