@@ -69,27 +69,27 @@ aml_compute_clusters = {
   }
 }
 
-# Pre-existing ADLS Gen2 storage accounts that back projectdata-style datastores.
+# Pre-existing ADLS Gen2 storage accounts that back external-data datastores.
 # Each account must already exist with is_hns_enabled = true and the
 # containers referenced below in datastore_definitions.
-projectdata_storage_accounts = [
+external_data_storage_accounts = [
   {
-    projectdata_storage_account_name        = "<reference-and-sequences-storage-account-name>"
-    projectdata_storage_resource_group_name = "<resource-group-containing-storage-account>"
+    external_storage_account_name        = "<reference-and-sequences-storage-account-name>"
+    external_storage_resource_group_name = "<resource-group-containing-storage-account>"
   },
   {
-    projectdata_storage_account_name        = "<blastresults-storage-account-name>"
-    projectdata_storage_resource_group_name = "<resource-group-containing-storage-account>"
+    external_storage_account_name        = "<blastresults-storage-account-name>"
+    external_storage_resource_group_name = "<resource-group-containing-storage-account>"
   }
 ]
 
 # AML datastore definitions.
 #
-# storage_account must be the exact projectdata_storage_account_name value of an
-# entry in projectdata_storage_accounts above. Containers must already exist.
+# storage_account must be the exact external_storage_account_name value of an
+# entry in external_data_storage_accounts above. Containers must already exist.
 datastore_definitions = [
   {
-    datastore_name  = "projectdata"
+    datastore_name  = "external_data"
     filesystem_name = "referencedata"
     storage_account = "<reference-and-sequences-storage-account-name>"
   },

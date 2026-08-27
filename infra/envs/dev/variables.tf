@@ -64,11 +64,11 @@ variable "aml_compute_clusters" {
   default = {}
 }
 
-variable "projectdata_storage_accounts" {
+variable "external_data_storage_accounts" {
   description = "Pre-existing storage accounts to attach as datastores (consumer-supplied)."
   type = list(object({
-    projectdata_storage_account_name        = string
-    projectdata_storage_resource_group_name = string
+    external_storage_account_name        = string
+    external_storage_resource_group_name = string
   }))
   default = []
 }

@@ -270,11 +270,11 @@ variable "tenant_id" {
   default     = ""
 }
 
-variable "projectdata_storage_accounts" {
-  description = "Projectdata storage account inputs. Each object includes projectdata_storage_account_name and projectdata_storage_resource_group_name."
+variable "external_data_storage_accounts" {
+  description = "External-data storage account inputs. Each object includes external_storage_account_name and external_storage_resource_group_name."
   type = list(object({
-    projectdata_storage_account_name        = string
-    projectdata_storage_resource_group_name = string
+    external_storage_account_name        = string
+    external_storage_resource_group_name = string
   }))
 
   # Empty by default: a blueprint consumer attaches their own external reference-data storage
@@ -283,31 +283,31 @@ variable "projectdata_storage_accounts" {
 
   validation {
     condition = alltrue([
-      for account in var.projectdata_storage_accounts :
-      can(regex("^[a-z0-9]{3,24}$", trimspace(account.projectdata_storage_account_name)))
+      for account in var.external_data_storage_accounts :
+      can(regex("^[a-z0-9]{3,24}$", trimspace(account.external_storage_account_name)))
     ])
-    error_message = "Each projectdata_storage_account_name must be 3-24 lowercase alphanumeric characters."
+    error_message = "Each external_storage_account_name must be 3-24 lowercase alphanumeric characters."
   }
 
   validation {
     condition = alltrue([
-      for account in var.projectdata_storage_accounts :
-      trimspace(account.projectdata_storage_resource_group_name) != ""
+      for account in var.external_data_storage_accounts :
+      trimspace(account.external_storage_resource_group_name) != ""
     ])
-    error_message = "Each projectdata_storage_resource_group_name must be a non-empty resource group name."
+    error_message = "Each external_storage_resource_group_name must be a non-empty resource group name."
   }
 
   validation {
     condition = length(distinct([
-      for account in var.projectdata_storage_accounts :
-      lower(trimspace(account.projectdata_storage_account_name))
-    ])) == length(var.projectdata_storage_accounts)
-    error_message = "projectdata_storage_account_name values in projectdata_storage_accounts must be unique (case-insensitive)."
+      for account in var.external_data_storage_accounts :
+      lower(trimspace(account.external_storage_account_name))
+    ])) == length(var.external_data_storage_accounts)
+    error_message = "external_storage_account_name values in external_data_storage_accounts must be unique (case-insensitive)."
   }
 }
 
 variable "datastore_definitions" {
-  description = "AML datastore definitions and target storage account from projectdata_storage_accounts"
+  description = "AML datastore definitions and target storage account from external_data_storage_accounts"
   type = list(object({
     datastore_name  = string
     filesystem_name = string
@@ -315,7 +315,7 @@ variable "datastore_definitions" {
   }))
 
   # Empty by default: consumers declare datastores against their own attached storage accounts
-  # (each storage_account must match a projectdata_storage_accounts entry). See ADR 009.
+  # (each storage_account must match an external_data_storage_accounts entry). See ADR 009.
   default = []
 
   validation {
@@ -347,13 +347,13 @@ variable "datastore_definitions" {
       for ds in var.datastore_definitions :
       contains(
         toset([
-          for account in var.projectdata_storage_accounts :
-          lower(trimspace(account.projectdata_storage_account_name))
+          for account in var.external_data_storage_accounts :
+          lower(trimspace(account.external_storage_account_name))
         ]),
         lower(trimspace(ds.storage_account))
       )
     ])
-    error_message = "storage_account must be one of the projectdata_storage_account_name values from projectdata_storage_accounts."
+    error_message = "storage_account must be one of the external_storage_account_name values from external_data_storage_accounts."
   }
 
 }

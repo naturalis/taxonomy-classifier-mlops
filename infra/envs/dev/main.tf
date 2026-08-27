@@ -16,6 +16,6 @@ module "aml_workspace" {
   data_scientist_group_object_ids = var.data_scientist_group_object_ids
 
   aml_compute_clusters         = var.aml_compute_clusters
-  projectdata_storage_accounts = var.projectdata_storage_accounts
+  external_data_storage_accounts = var.external_data_storage_accounts
   datastore_definitions        = var.datastore_definitions
 }
