@@ -1,5 +1,13 @@
 # Scripts
 
+- [generate_sample_data.py](generate_sample_data.py) generates the deterministic, synthetic
+  sample dataset under `samples/` (reference, query, and ground-truth tables) used by the
+  blueprint's golden path. See [samples/README.md](../samples/README.md).
+
+  ```bash
+  python scripts/generate_sample_data.py --out samples
+  ```
+
 - [github_azure_oidc.sh](github_azure_oidc.sh) automates GitHub OIDC setup for Azure:
 	- Reads required parameters from `.env.dev` (subscription, repo info, branch/environment names).
 	- Creates an App Registration and Entra application/service principal.
@@ -45,7 +53,7 @@
 		scripts/gitleaks-scan.sh --report gitleaks-report.json
 		```
 
-- [register_run_assets.py](register_run_assets.py) registers a completed pipeline run's folder outputs as [MLOps ADR 002](../docs/adr_mlops/adr_002_dataset_versioning.md)-tagged Azure ML data assets (`h3-co1-curated`, `h3-co1-split`, `h3-co1-predictions`), so lineage is visible in the Data catalog as registry tags (the same shape as the existing `h3-co1-split:1` asset), complementing the in-artifact `lineage.json` sidecars:
+- [register_run_assets.py](register_run_assets.py) registers a completed pipeline run's folder outputs as [ADR 004](../docs/adr/adr_004_dataset_versioning.md)-tagged Azure ML data assets, so lineage is visible in the Data catalog as registry tags, complementing the in-artifact `lineage.json` sidecars:
 	- Reads the marker, reference DB, split seed, and deterministic output paths from the pipeline job YAML; adds `aml_run_id`, `pipeline_git_commit`, `created_at`, and an `upstream_dataset` link for derived assets.
 	- Registers via `az ml data create --tags`; requires an authenticated `az ml` CLI (defaults or `--subscription`/`--resource-group`/`--workspace`).
 
