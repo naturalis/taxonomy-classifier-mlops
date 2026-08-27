@@ -1,0 +1,49 @@
+# Gitleaks configuration for taxonomy-classifier-mlops.
+#
+# This config keeps all built-in secret-detection rules and adds a small set of
+# low-false-positive rules for Azure identifiers and environment-specific
+# configuration that must not be hardcoded in source (see infra/ conventions).
+#
+# Gitleaks auto-detects a .gitleaks.toml at the repo root, so the pre-commit
+# hook and `gitleaks detect --source .` both use this config automatically.
+
+title = "taxonomy-classifier-mlops gitleaks config"
+
+[extend]
+# Keep every built-in rule (storage keys, SAS tokens, connection strings, etc.).
+useDefault = true
+
+[[rules]]
+id = "azure-tenant-id-assignment"
+description = "Azure tenant ID assigned in code or configuration"
+regex = '''(?i)\btenant[_-]?id\b\s*[:=]\s*["']?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}["']?'''
+tags = ["azure", "identifier", "tenant-id"]
+
+[[rules]]
+id = "azure-subscription-id-assignment"
+description = "Azure subscription ID assigned in code or configuration"
+regex = '''(?i)\bsubscription[_-]?id\b\s*[:=]\s*["']?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}["']?'''
+tags = ["azure", "identifier", "subscription-id"]
+
+[[rules]]
+id = "azure-resource-id"
+description = "Fully qualified Azure resource ID containing a subscription GUID"
+regex = '''(?i)/subscriptions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/'''
+tags = ["azure", "identifier", "resource-id"]
+
+[allowlist]
+description = "Global allowlist for placeholders and known non-secret values"
+# Ignore all-zero / repeated-digit placeholder GUIDs commonly used in docs and
+# examples, so documentation following the placeholder convention does not flag.
+regexes = [
+  '''00000000-0000-0000-0000-000000000000''',
+  '''(?i)<[^>]*(tenant|subscription)[^>]*>''',
+  '''(?i)(your|example|placeholder|xxxx)[-_]?(tenant|subscription)''',
+]
+# Identifier rules are most relevant in source/IaC/docs; skip vendored and data
+# artifacts that produce noise and contain no configuration.
+paths = [
+  '''(^|/)\.git/''',
+  '''(^|/)data/''',
+  '''\.(fasta|fa|fastq|md5|tsv|csv|parquet|npy|npz|ipynb)$''',
+]

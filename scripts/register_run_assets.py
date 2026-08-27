@@ -5,7 +5,7 @@ The pipeline (``jobs/mlops_subsample_smoke.yml`` and friends) writes its curated
 splits, and predictions to deterministic datastore paths and auto-registers a few file
 assets, but those carry no catalog tags. This script re-registers the *folder* outputs as
 named data assets with the minimum lineage-metadata tags from
-[MLOps ADR 002](../docs/adr_mlops/adr_002_dataset_versioning.md) - the same tag shape as the
+[ADR 004](../docs/adr/adr_004_dataset_versioning.md) - the same tag shape as the
 existing ``h3-co1-split:1`` asset (``marker``, ``refdb_source``, ``refdb_snapshot``, ``sem``,
 ``stage``, ``split_seed``, ``aml_run_id``, ``upstream_dataset``) - so provenance is visible in
 the Data catalog, not just inside each artifact's ``lineage.json`` sidecar.

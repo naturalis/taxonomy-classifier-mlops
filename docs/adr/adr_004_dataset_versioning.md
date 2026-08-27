@@ -119,7 +119,7 @@ Every dataset version carries these fields as Azure ML data-asset tags or proper
 
 ## Amendment 2026-07-28: intra-snapshot split reconciliation (owner-signed-off)
 
-The [CO1 Dataset Pipeline Scale-Up Implementation Plan](co1_dataset_scale_implementation_plan.md#reconciliation-with-existing-adrs) clarified how its leakage-safe, optionally stratified train/val/test split relates to the "random splits rejected" decision above. The ADR owners confirm this reconciliation:
+The CO1 Dataset Pipeline Scale-Up Implementation Plan (from the source `ai-sequence-identification` repository) clarified how its leakage-safe, optionally stratified train/val/test split relates to the "random splits rejected" decision above. The ADR owners confirm this reconciliation:
 
 * The plan's train/val split **within the locked reference-DB snapshot** is for model selection only. A hash-grouped (identical sequences never straddle splits), optionally stratified split there is **compatible** with this ADR: the ADR's leakage and real-world-simulation guarantees are met by (a) the `refdb_snapshot` version lock, (b) hash-group deduplication, and (c) authoritative evaluation on separate real Naturalis query data (`eval-usability` / `eval-speed`).
 * The reference-data `test` split (`purpose=test` / `split_role=test`) is an **internal development hold-out**, explicitly distinct from the ADR evaluation sets. Asset names and lineage must keep the reference `test` split and the query-derived `eval-*` sets from being conflated.

@@ -8,7 +8,7 @@ ms.topic: how-to
 
 ## H3 Azure ML Environments
 
-Reusable, versioned environment definitions for the H3 MVP pipelines. These back the Environments row of the pre-production checklist and FEAT-1.1 US-1.1.2 in [6_h3_mvp_epics.md](../docs/workplan/6_h3_mvp_epics.md).
+Reusable, versioned environment definitions for the H3 MVP pipelines.
 
 ## Structure
 
@@ -29,7 +29,7 @@ Reusable, versioned environment definitions for the H3 MVP pipelines. These back
 
 * Each environment carries the Azure ML monotonic integer `version` as the immutable snapshot; never overwrite an existing version.
 * A rebuild after any dependency change produces a new version.
-* The `sem={MAJOR}.{MINOR}` tag mirrors the dataset convention in [adr_002_dataset_versioning.md](../docs/adr_mlops/adr_002_dataset_versioning.md): MAJOR for base-image or breaking dependency changes, MINOR for additive dependency updates.
+* The `sem={MAJOR}.{MINOR}` tag mirrors the dataset convention in [ADR 004](../docs/adr/adr_004_dataset_versioning.md): MAJOR for base-image or breaking dependency changes, MINOR for additive dependency updates.
 * Record the resulting ACR image digest as the reproducibility anchor.
 * Pipeline components reference environments by `name:version` so every job pins an exact environment. Never use `@latest` in a component: it silently changes the runtime when the environment is rebuilt and breaks run reproducibility.
 * Bumping an environment is an explicit, two-part change: register the new version, then update the `name:version` pins in every affected [component.yml](../components) in the same commit.
