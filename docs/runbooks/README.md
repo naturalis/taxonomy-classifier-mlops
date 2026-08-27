@@ -52,9 +52,18 @@ az ml job create --file jobs/dataset_query_smoke.yml --workspace-name "$WS" --re
 az ml job create --file jobs/dataset_ground_truth_smoke.yml --workspace-name "$WS" --resource-group "$RG"
 ```
 
-For a full dataset → training → inference → evaluation run, adapt an example under
-`jobs/examples/naturalis/` to your own reference/query data. Track progress in the Azure ML
-studio or with `az ml job show -n <run-name>`.
+Then run the portable four-stage pipeline ([jobs/mlops_smoke.yml](../../jobs/mlops_smoke.yml)),
+which chains dataset → training → inference → evaluation on the same synthetic `samples/`. It
+needs a `cpu-cluster` (dataset/evaluation) and a `gpu-t4-lowpri` cluster (training/inference);
+validate the graph first without executing it:
+
+```bash
+az ml job validate --file jobs/mlops_smoke.yml --workspace-name "$WS" --resource-group "$RG"
+az ml job create   --file jobs/mlops_smoke.yml --workspace-name "$WS" --resource-group "$RG"
+```
+
+For a full run on Naturalis CO1, adapt an example under `jobs/examples/naturalis/` to your own
+reference/query data. Track progress in the Azure ML studio or with `az ml job show -n <run-name>`.
 
 ## 5. Read the evaluation report
 

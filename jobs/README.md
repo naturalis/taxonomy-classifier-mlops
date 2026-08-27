@@ -73,6 +73,7 @@ runs an entrypoint; the job files here wire those components together.
 | [dataset_smoke.yml](dataset_smoke.yml) | dataset (reference) | `cpu-cluster` | Portable reference-mode smoke on the synthetic `samples/` (no private data). |
 | [dataset_query_smoke.yml](dataset_query_smoke.yml) | dataset (query) | `cpu-cluster` | Portable query-mode smoke on the synthetic `samples/` (no private data). |
 | [dataset_ground_truth_smoke.yml](dataset_ground_truth_smoke.yml) | dataset (ground_truth) | `cpu-cluster` | Portable ground-truth-mode smoke with referential validation (no private data). |
+| [mlops_smoke.yml](mlops_smoke.yml) | dataset -> training -> inference -> evaluation | `cpu-cluster` (dataset/eval) + `gpu-t4-lowpri` (train/infer) | Portable four-stage wiring smoke on the synthetic `samples/`; deterministic output paths for `register_run_assets.py` (no private data). |
 | [examples/naturalis/dataset_co1_slice.yml](examples/naturalis/dataset_co1_slice.yml) | dataset | `cpu-cluster` | Sampled-slice measurement (`max_records`) to gauge runtime and peak memory before a full run. |
 | [examples/naturalis/dataset_co1_train.yml](examples/naturalis/dataset_co1_train.yml) | dataset | `cpu-cluster` | Training-oriented full build with `subsample` on (bounded, family-balanced train split). |
 | [examples/naturalis/dataset_co1_full.yml](examples/naturalis/dataset_co1_full.yml) | dataset | `cpu-cluster` | Full CO1 build (~19.3M records) streamed from the BOLD release; leakage-safe stratified split. |
@@ -92,7 +93,7 @@ Submit, then monitor:
 
 ```bash
 # Submit
-az ml job create --file jobs/examples/naturalis/mlops_subsample_smoke.yml
+az ml job create --file jobs/mlops_smoke.yml
 
 # Watch child-stage status (use the run name returned by create, e.g. calm_pumpkin_...)
 az ml job list --parent-job-name <run-name> \
@@ -105,16 +106,22 @@ az ml job stream -n <run-name>
 A single-stage dataset/training/inference job has one child; the chained pipelines have one
 child per stage. The Studio run URL is printed on submit.
 
-## End-to-end pipeline (dataset -> training -> inference)
+## End-to-end pipeline (dataset -> training -> inference -> evaluation)
 
-The chained pipeline lives in [examples/naturalis/mlops_subsample_smoke.yml](examples/naturalis/mlops_subsample_smoke.yml). It:
+The portable chained pipeline lives in [mlops_smoke.yml](mlops_smoke.yml). It binds the
+committed synthetic [`samples/`](../samples/README.md) (no private data) and runs all four
+stages end to end:
 
-1. Runs the dataset stage on `cpu-cluster`, writing the curated table plus subsampled train/val
-   id files and binding them into the training inputs.
-2. Trains OmniDNA-20M on the A100 cluster and writes the model artifact.
-3. Scores the curated sequences on the A100 cluster and writes `predictions.jsonl`.
+1. Runs the dataset stage on `cpu-cluster`, writing the curated table plus train/val id files
+   and binding them into the training inputs.
+2. Trains OmniDNA-20M on `gpu-t4-lowpri` and writes the model artifact.
+3. Scores the curated sequences on `gpu-t4-lowpri` and writes `predictions.jsonl`.
+4. Evaluates on `cpu-cluster` (predictions self-compared) and writes the metrics report.
 
-To iterate on training/inference without rebuilding the dataset, run
+It is a wiring/spec smoke, not a measure of model quality; validate it without executing with
+`az ml job validate --file jobs/mlops_smoke.yml`. For a real-data run on Naturalis CO1, adapt
+[examples/naturalis/mlops_subsample_smoke.yml](examples/naturalis/mlops_subsample_smoke.yml), and to
+iterate on training/inference without rebuilding the dataset use
 [examples/naturalis/mlops_train_infer_resume.yml](examples/naturalis/mlops_train_infer_resume.yml), which reads a completed dataset
 stage's curated table and split ids from `workspaceblobstore`.
 
@@ -136,11 +143,11 @@ reference DB, split seed, stage, run id, `upstream_dataset`), run the post-run h
 
 ```bash
 # Preview the az commands
-python scripts/register_run_assets.py --job jobs/examples/naturalis/mlops_subsample_smoke.yml \
+python scripts/register_run_assets.py --job jobs/mlops_smoke.yml \
   --aml-run-id <run-name> --dry-run
 
 # Register the tagged assets
-python scripts/register_run_assets.py --job jobs/examples/naturalis/mlops_subsample_smoke.yml \
+python scripts/register_run_assets.py --job jobs/mlops_smoke.yml \
   --aml-run-id <run-name>
 ```
 

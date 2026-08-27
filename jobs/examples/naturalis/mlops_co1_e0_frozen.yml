@@ -9,7 +9,7 @@ settings:
 jobs:
   dataset:
     type: command
-    component: ../components/dataset/component.yml
+    component: ../../../components/dataset/component.yml
     compute: azureml:cpu-cluster
     inputs:
       raw:
@@ -60,7 +60,7 @@ jobs:
         mode: rw_mount
   dataset_test_sequences:
     type: command
-    component: ../components/dataset/component.yml
+    component: ../../../components/dataset/component.yml
     compute: azureml:cpu-cluster
     inputs:
       raw:
@@ -97,7 +97,7 @@ jobs:
         mode: rw_mount
   dataset_ground_truth:
     type: command
-    component: ../components/dataset/component.yml
+    component: ../../../components/dataset/component.yml
     compute: azureml:cpu-cluster
     inputs:
       mode: ground_truth
@@ -117,7 +117,7 @@ jobs:
         path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-frozen_sub1M/dataset_ground_truth/output
   training:
     type: command
-    component: ../components/training/component.yml
+    component: ../../../components/training/component.yml
     inputs:
       data: ${{parent.jobs.dataset.outputs.curated_table}}
       train_ids: ${{parent.jobs.dataset.outputs.train_ids}}
@@ -140,7 +140,7 @@ jobs:
         path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-frozen_sub1M/training/model_output
   inference:
     type: command
-    component: ../components/inference/component.yml
+    component: ../../../components/inference/component.yml
     inputs:
       model: ${{parent.jobs.training.outputs.model_output}}
       data: ${{parent.jobs.dataset_test_sequences.outputs.curated_table}}
@@ -155,7 +155,7 @@ jobs:
         path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-frozen_sub1M/inference/predictions
   evaluation:
     type: command
-    component: ../components/evaluation/component.yml
+    component: ../../../components/evaluation/component.yml
     compute: azureml:cpu-cluster
     inputs:
       predictions: ${{parent.jobs.inference.outputs.predictions}}

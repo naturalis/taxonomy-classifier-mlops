@@ -15,7 +15,7 @@ settings:
 jobs:
   inference:
     type: command
-    component: ../components/inference/component.yml
+    component: ../../../components/inference/component.yml
     inputs:
       model:
         type: custom_model

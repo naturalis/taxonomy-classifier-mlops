@@ -10,7 +10,7 @@ settings:
 jobs:
   training:
     type: command
-    component: ../components/training/component.yml
+    component: ../../../components/training/component.yml
     inputs:
       data:
         type: uri_file
@@ -42,7 +42,7 @@ jobs:
         path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/training-a100/model_output
   inference:
     type: command
-    component: ../components/inference/component.yml
+    component: ../../../components/inference/component.yml
     inputs:
       model: ${{parent.jobs.training.outputs.model_output}}
       data:
@@ -60,7 +60,7 @@ jobs:
         path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/inference-a100/predictions
   evaluation:
     type: command
-    component: ../components/evaluation/component.yml
+    component: ../../../components/evaluation/component.yml
     compute: azureml:cpu-cluster
     inputs:
       predictions: ${{parent.jobs.inference.outputs.predictions}}

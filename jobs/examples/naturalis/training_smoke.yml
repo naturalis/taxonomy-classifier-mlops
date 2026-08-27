@@ -21,7 +21,7 @@ settings:
 jobs:
   training:
     type: command
-    component: ../components/training/component.yml
+    component: ../../../components/training/component.yml
     inputs:
       data:
         type: uri_file

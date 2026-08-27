@@ -24,7 +24,7 @@ settings:
 jobs:
   dataset:
     type: command
-    component: ../components/dataset/component.yml
+    component: ../../../components/dataset/component.yml
     compute: azureml:cpu-cluster
     inputs:
       raw:
@@ -72,7 +72,7 @@ jobs:
         mode: rw_mount
   training:
     type: command
-    component: ../components/training/component.yml
+    component: ../../../components/training/component.yml
     inputs:
       data: ${{parent.jobs.dataset.outputs.curated_table}}
       train_ids: ${{parent.jobs.dataset.outputs.train_ids}}
@@ -91,7 +91,7 @@ jobs:
         path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/e2e/training/model_output
   inference:
     type: command
-    component: ../components/inference/component.yml
+    component: ../../../components/inference/component.yml
     inputs:
       model: ${{parent.jobs.training.outputs.model_output}}
       data: ${{parent.jobs.dataset.outputs.curated_table}}
@@ -105,7 +105,7 @@ jobs:
         path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/e2e/inference/predictions
   evaluation:
     type: command
-    component: ../components/evaluation/component.yml
+    component: ../../../components/evaluation/component.yml
     compute: azureml:cpu-cluster
     inputs:
       predictions: ${{parent.jobs.inference.outputs.predictions}}

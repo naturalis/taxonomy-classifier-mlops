@@ -61,10 +61,10 @@
 
 		```bash
 		# Preview the az commands
-		python scripts/register_run_assets.py --job jobs/examples/naturalis/mlops_subsample_smoke.yml \
+		python scripts/register_run_assets.py --job jobs/mlops_smoke.yml \
 			--aml-run-id <parent-run-id> --dry-run
 
 		# Register the tagged assets for a completed run
-		python scripts/register_run_assets.py --job jobs/examples/naturalis/mlops_subsample_smoke.yml \
+		python scripts/register_run_assets.py --job jobs/mlops_smoke.yml \
 			--aml-run-id <parent-run-id>
 		```

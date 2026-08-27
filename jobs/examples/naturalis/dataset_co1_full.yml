@@ -30,7 +30,7 @@ settings:
 jobs:
   dataset:
     type: command
-    component: ../components/dataset/component.yml
+    component: ../../../components/dataset/component.yml
     inputs:
       raw:
         type: uri_folder

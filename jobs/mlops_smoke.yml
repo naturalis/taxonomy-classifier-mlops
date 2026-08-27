@@ -1,0 +1,115 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: mlops-smoke
+display_name: mlops-smoke-dataset-train-infer-eval
+description: >-
+  Portable four-stage MLOps smoke: dataset -> training -> inference -> evaluation chained in
+  one pipeline on the committed synthetic samples/ (no private data). Validates that all four
+  stages hand off correctly (curated table + split id files -> model artifact -> batch
+  predictions -> evaluation report) and that the component specs, environments, and ports line
+  up. It is a wiring/spec smoke, not a measure of model quality.
+
+  Handoff: the dataset stage emits single-file outputs (curated_table, train_ids, val_ids,
+  preprocessing_config) alongside its curated/ and splits/ folders, so the training and
+  inference file inputs can bind them (Azure ML cannot sub-path a folder output into a
+  uri_file input). Evaluation self-compares the model predictions (predictions as both
+  baseline and truth) so the stage runs end to end without a separate BLAST/LCA baseline or a
+  ground-truth stream.
+
+  Compute: the dataset and evaluation stages run on cpu-cluster; training and inference need a
+  GPU cluster (gpu-t4-lowpri by default). Provision these with the Terraform in infra/ before
+  running; `az ml job validate` checks the graph without executing it. Deterministic output
+  paths under h3/mlops-smoke/samples let scripts/register_run_assets.py tag the folder outputs.
+settings:
+  default_compute: azureml:cpu-cluster
+jobs:
+  dataset:
+    type: command
+    component: ../components/dataset/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      mode: reference
+      raw:
+        type: uri_folder
+        path: ../samples/reference
+      reference_db:
+        type: uri_file
+        path: ../samples/reference/reference.fasta
+      marker: ITS
+      refdb_source: SAMPLE
+      refdb_snapshot: synthetic
+      filter_marker: false
+      min_length: 50
+      dedup: true
+      output_format: tsv
+      write_jsonl: false
+    outputs:
+      curated:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/samples/dataset/curated
+      splits:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/samples/dataset/splits
+      curated_table:
+        type: uri_file
+        mode: rw_mount
+      train_ids:
+        type: uri_file
+        mode: rw_mount
+      val_ids:
+        type: uri_file
+        mode: rw_mount
+  training:
+    type: command
+    component: ../components/training/component.yml
+    compute: azureml:gpu-t4-lowpri
+    inputs:
+      data: ${{parent.jobs.dataset.outputs.curated_table}}
+      train_ids: ${{parent.jobs.dataset.outputs.train_ids}}
+      val_ids: ${{parent.jobs.dataset.outputs.val_ids}}
+      preprocessing_config: ${{parent.jobs.dataset.outputs.preprocessing_config}}
+      model_name: zehui127/Omni-DNA-20M
+      epochs: 1
+      batch_size: 4
+      max_seq_length: 128
+      mixed_precision: fp16
+      num_workers: 0
+    outputs:
+      model_output:
+        type: custom_model
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/samples/training/model_output
+  inference:
+    type: command
+    component: ../components/inference/component.yml
+    compute: azureml:gpu-t4-lowpri
+    inputs:
+      model: ${{parent.jobs.training.outputs.model_output}}
+      data: ${{parent.jobs.dataset.outputs.curated_table}}
+      max_seq_length: 128
+      batch_size: 4
+      output_format: jsonl
+    outputs:
+      predictions:
+        type: uri_folder
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/samples/inference/predictions
+  evaluation:
+    type: command
+    component: ../components/evaluation/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      predictions: ${{parent.jobs.inference.outputs.predictions}}
+      baseline:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/samples/inference/predictions/predictions.jsonl
+        mode: download
+      truth:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/samples/inference/predictions/predictions.jsonl
+        mode: download
+      taxonomic_levels: "phylum,class,order,family,genus"
+    outputs:
+      report:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/samples/evaluation/report
