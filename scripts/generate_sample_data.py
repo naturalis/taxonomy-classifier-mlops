@@ -92,8 +92,37 @@ def _write_tsv(path: Path, header: list[str], rows: list[list[str]]) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+# Single-letter rank prefixes for FASTA header taxonomy (k__..;p__..;..;s__..).
+_RANK_PREFIXES = ["k", "p", "c", "o", "f", "g", "s"]
+
+
+def _write_fasta(path: Path, records: list[tuple[str, str, list[str]]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines: list[str] = []
+    for record_id, sequence, lineage in records:
+        taxonomy = ";".join(f"{prefix}__{value}" for prefix, value in zip(_RANK_PREFIXES, lineage))
+        lines.append(f">{record_id} {taxonomy}")
+        lines.append(sequence)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _write_query_fasta(path: Path, rows: list[list[str]]) -> None:
+    """Write a query FASTA (headers carry only the id; queries are unlabelled)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines: list[str] = []
+    for record_id, sequence in rows:
+        lines.append(f">{record_id}")
+        lines.append(sequence)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def generate(out_dir: Path, reference_size: int, query_size: int, seed: int, length: int) -> None:
     rng = random.Random(seed)  # nosec B311 - synthetic fixture data, not security-sensitive
+
+    # Per-purpose subfolders so each dataset mode can bind a folder that holds only its input.
+    reference_dir = out_dir / "reference"
+    query_dir = out_dir / "query"
+    ground_truth_dir = out_dir / "ground_truth"
 
     reference_rows: list[list[str]] = []
     reference_sequences: list[tuple[str, str, list[str]]] = []  # (id, sequence, lineage)
@@ -103,22 +132,23 @@ def generate(out_dir: Path, reference_size: int, query_size: int, seed: int, len
         sequence = _random_sequence(rng, length)
         reference_rows.append([record_id, sequence, *lineage])
         reference_sequences.append((record_id, sequence, lineage))
-    _write_tsv(out_dir / "reference.tsv", ["id", "sequence", *RANKS], reference_rows)
+    # FASTA drives the reference mode; the table serves ground-truth matching and validation.
+    _write_fasta(reference_dir / "reference.fasta", reference_sequences)
+    _write_tsv(reference_dir / "reference.tsv", ["id", "sequence", *RANKS], reference_rows)
 
     # Queries are near-copies of reference sequences (0-2 edits), with their own ids; ground
     # truth carries the source record's lineage so evaluation has a known answer.
     query_rows: list[list[str]] = []
     truth_rows: list[list[str]] = []
     for j in range(query_size):
-        source_id, source_seq, lineage = reference_sequences[
-            rng.randrange(len(reference_sequences))
-        ]
+        _, source_seq, lineage = reference_sequences[rng.randrange(len(reference_sequences))]
         query_id = f"query_{j:04d}"
         query_seq = _mutate(rng, source_seq, rng.randint(0, 2))
         query_rows.append([query_id, query_seq])
         truth_rows.append([query_id, *lineage])
-    _write_tsv(out_dir / "query.tsv", ["id", "sequence"], query_rows)
-    _write_tsv(out_dir / "ground_truth.tsv", ["id", *RANKS], truth_rows)
+    _write_query_fasta(query_dir / "query.fasta", query_rows)
+    _write_tsv(query_dir / "query.tsv", ["id", "sequence"], query_rows)
+    _write_tsv(ground_truth_dir / "ground_truth.tsv", ["id", *RANKS], truth_rows)
 
 
 def main(argv: list[str] | None = None) -> None:

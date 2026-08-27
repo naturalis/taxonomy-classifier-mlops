@@ -1,15 +1,11 @@
 $schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
 type: pipeline
-experiment_name: h3-dataset-smoke
-display_name: h3-dataset-smoke-co1
+experiment_name: dataset-reference-smoke
+display_name: dataset-reference-smoke
 description: >-
-  End-to-end smoke run of the H3 dataset stage on CO1 (BOLD) data.
-  Validates environment, code packaging, entrypoint CLI, datastore read,
-  streaming ingest, hash-group deduplication, deterministic split, and
-  Parquet serialization at cluster scale. Label-dependent features
-  (stratify/subsample/rare-collapse) are exercised locally and left off here
-  because the current small `raw` folder carries no inline taxonomy; enabling
-  them requires a taxonomy-bearing BOLD reference slice (a full run, not a smoke).
+  Portable smoke run of the dataset stage in reference mode on the committed synthetic
+  sample data (samples/reference). Exercises FASTA ingest, header-taxonomy parsing, label
+  cleaning, hash-group dedup, and the deterministic split. Requires no private data.
 settings:
   default_compute: azureml:cpu-cluster
 jobs:
@@ -17,33 +13,23 @@ jobs:
     type: command
     component: ../components/dataset/component.yml
     inputs:
+      mode: reference
       raw:
         type: uri_folder
-        path: azureml://datastores/sequences/paths/CO1/20250522
-        mode: ro_mount
+        path: ../samples/reference
       reference_db:
         type: uri_file
-        path: azureml://datastores/projectdata/paths/BOLD/20260327/BOLD_Public.27-Mar-2026.fasta.nal
-        mode: ro_mount
-      marker: CO1
-      refdb_source: BOLD
-      refdb_snapshot: "2026-03-27"
-      min_length: 200
+        path: ../samples/reference/reference.fasta
+      marker: ITS
+      refdb_source: SAMPLE
+      refdb_snapshot: synthetic
+      filter_marker: false
+      min_length: 50
       dedup: true
-      conflict_policy: drop
-      stratify: false
-      stratify_rank: family
-      min_stratum_size: 2
-      subsample: false
-      rare_collapse: false
-      output_format: parquet
+      output_format: tsv
       write_jsonl: false
     outputs:
       curated:
         type: uri_folder
-        mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/smoke/curated
       splits:
         type: uri_folder
-        mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/co1/smoke/splits

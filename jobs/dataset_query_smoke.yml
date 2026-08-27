@@ -1,31 +1,24 @@
 $schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
 type: pipeline
-experiment_name: h3-dataset-query-smoke
-display_name: h3-dataset-query-smoke
+experiment_name: dataset-query-smoke
+display_name: dataset-query-smoke
 description: >-
-  Example run of the H3 dataset stage in query mode (MLOps ADR 007): crop and
-  validate unclassified sequences with no labels, split, or dedup. Cropping is
-  inherited from the reference preprocessing_config for train/serve parity, and
-  invalid records are kept and flagged rather than dropped.
+  Portable smoke run of the dataset stage in query mode on the committed synthetic sample
+  data (samples/query). Crops and validates unclassified query sequences (keep-and-flag),
+  producing query_sequences with sequence hashes. Requires no private data.
 settings:
   default_compute: azureml:cpu-cluster
 jobs:
-  dataset_query:
+  dataset:
     type: command
     component: ../components/dataset/component.yml
     inputs:
       mode: query
       raw:
         type: uri_folder
-        path: azureml://datastores/sequences/paths/ITS/query_sample
-        mode: ro_mount
-      preprocessing_config_ref:
-        type: uri_file
-        path: azureml://datastores/artifacts/paths/h3/dataset/co1/curated/preprocessing_config.json
-        mode: ro_mount
+        path: ../samples/query
+      min_length: 50
       output_format: tsv
     outputs:
       output:
         type: uri_folder
-        mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/dataset/query/smoke

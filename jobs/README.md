@@ -1,25 +1,32 @@
 ---
-title: H3 Pipeline Jobs — Prepare and Run
-description: Runbook for preparing and running the H3 dataset, training, and inference pipeline jobs on Azure ML
-author: AI Sequence Identification Team
-ms.date: 2026-07-29
+title: Pipeline Jobs — Prepare and Run
+description: Portable sample-based smoke jobs and Naturalis real-data examples for the pipeline stages
+author: Naturalis
+ms.date: 2026-08-27
 ms.topic: how-to
 ---
 
-## H3 pipeline jobs — prepare and run
+## Pipeline jobs — prepare and run
 
-Azure ML SDK v2 pipeline jobs that run the H3 dataset, training, and inference stages. Each
-job instantiates one or more [components](../components/README.md) with concrete data paths,
-parameters, and compute, and submits it to the workspace.
+Azure ML SDK v2 pipeline jobs that run the dataset, training, inference, and evaluation stages.
+Each job instantiates one or more [components](../components/README.md) with concrete data
+paths, parameters, and compute, and submits it to the workspace.
+
+### Layout
+
+- **`jobs/*.yml`** — **portable** smoke jobs that bind the committed synthetic
+  [`samples/`](../samples/README.md), so they run with **no private data**:
+  - `dataset_smoke.yml` — dataset **reference** mode on the sample FASTA.
+  - `dataset_query_smoke.yml` — dataset **query** mode on the sample queries.
+  - `dataset_ground_truth_smoke.yml` — dataset **ground_truth** mode with referential validation.
+- **`jobs/examples/naturalis/`** — the original Naturalis CO1 pipeline jobs (dataset build,
+  training, inference, end-to-end, and resume flows). These reference **private Naturalis
+  datastores** (`projectdata`, `sequences`) and are provided as reference examples, not as
+  runnable blueprint defaults. See [jobs/examples/naturalis/README.md](examples/naturalis/README.md).
 
 Layering: [src/](../src/README.md) holds the Python package the stages run; each
 `../components/<stage>/component.yml` is a reusable stage template that uploads `src/` and
-runs an entrypoint; the job files here are the concrete, runnable executions that wire those
-components together. See [components/README.md](../components/README.md) for the component
-contracts and [environments/README.md](../environments/README.md) for the environments.
-
-> The evaluation stage is defined as a component but is not yet wired into any job here; the
-> jobs cover the dataset -> training -> inference path.
+runs an entrypoint; the job files here wire those components together.
 
 ## Prerequisites
 

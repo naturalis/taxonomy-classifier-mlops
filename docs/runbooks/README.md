@@ -43,13 +43,18 @@ See [ADR 009](../adr/README.md) for the validation contract and the report it em
 
 ## 4. Run the pipeline
 
-Submit a job. Start with the smoke pipeline to confirm wiring, then a full run.
+Start with the portable smoke jobs, which bind the committed synthetic `samples/` and need no
+private data, to confirm wiring:
 
 ```bash
-az ml job create --file jobs/mlops_e2e_smoke.yml --workspace-name "$WS" --resource-group "$RG"
+az ml job create --file jobs/dataset_smoke.yml --workspace-name "$WS" --resource-group "$RG"
+az ml job create --file jobs/dataset_query_smoke.yml --workspace-name "$WS" --resource-group "$RG"
+az ml job create --file jobs/dataset_ground_truth_smoke.yml --workspace-name "$WS" --resource-group "$RG"
 ```
 
-Track progress in the Azure ML studio or with `az ml job show -n <run-name>`.
+For a full dataset → training → inference → evaluation run, adapt an example under
+`jobs/examples/naturalis/` to your own reference/query data. Track progress in the Azure ML
+studio or with `az ml job show -n <run-name>`.
 
 ## 5. Read the evaluation report
 
