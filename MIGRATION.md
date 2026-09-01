@@ -17,7 +17,7 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
 | Reference DB | Consumer-supplied; validated by a reference-mode gate + report (ADR 009). |
 | Infra | Reusable Terraform module + per-env roots; parameterized naming. |
 | State backend | azurerm (Azure Storage) with azuread auth; one state key per env. |
-| Auth | GitHub OIDC federated credentials to Azure; no long-lived secrets. |
+| Auth | `az login` locally and managed identity in the Azure ML runtime; no long-lived secrets. |
 | Secrets | `.tfvars` gitignored + `.example` templates; runtime secrets via Key Vault. |
 | CI | Two-tier: fast PR gate (lint+unit) + Azure-gated validate on smoke jobs. |
 | Environments | Pinned CPU/GPU images; build+push to ACR; versioned; Python 3.10 floor. |

@@ -44,12 +44,12 @@ The ADR 004 `config_ref` is computed as the **sha256 of the canonicalized, fully
 
 ### 4. Secrets boundary
 
-Configs contain **only non-secret parameters and resource references** (Key Vault secret names, datastore and asset names), never secret values. Runtime credentials use **managed identity**; CI uses the existing **OIDC** federation (OIDC ADR). This is enforced in CI by:
+Configs contain **only non-secret parameters and resource references** (Key Vault secret names, datastore and asset names), never secret values. Runtime credentials use **managed identity** (and `az login` for local/interactive work); no long-lived secrets are stored. This is enforced by:
 
-* **gitleaks** (already in the pre-commit config) for hardcoded secrets, and
+* **gitleaks** (in the pre-commit config) for hardcoded secrets, and
 * a **config-lint check** that rejects config values matching sensitive patterns, explicitly including **Azure subscription IDs and tenant IDs** (GUID-shaped identifiers), plus keys, connection strings, and SAS tokens.
 
-Subscription and tenant identifiers are supplied at runtime or via CI environment configuration, not committed in pipeline configs.
+Subscription and tenant identifiers are supplied at runtime (environment or `az` context), not committed in pipeline configs.
 
 ## Alternative Options
 

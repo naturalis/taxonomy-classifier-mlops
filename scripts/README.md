@@ -8,37 +8,6 @@
   python scripts/generate_sample_data.py --out samples
   ```
 
-- [github_azure_oidc.sh](github_azure_oidc.sh) automates GitHub OIDC setup for Azure:
-	- Reads required parameters from `.env.dev` (subscription, repo info, branch/environment names).
-	- Creates an App Registration and Entra application/service principal.
-	- Creates federated credentials for:
-		- each branch in `BRANCHES` (`repo:<owner>/<repo>:ref:refs/heads/<branch>`),
-		- environment in `ENVIRONMENT` (`repo:<owner>/<repo>:environment:<env>`),
-		- optional pull-request subject when `INCLUDE_PULL_REQUEST_SUBJECT=true`.
-	- Grants the service principal `Contributor` permission for the subscription.
-	- Creates GitHub environments, enables custom deployment branch policies, and adds allowed branches.
-	- Sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID` secrets at environment scope in GitHub.
-
-	- How to run:
-		- Ensure you are authenticated:
-
-			```bash
-			az login
-			gh auth login
-			```
-
-		- Create a local env file from the example and edit it with your values:
-
-			```bash
-			cp .env.dev.example .env.dev
-			```
-
-		- Run the script:
-
-			```bash
-			./github_azure_oidc.sh .env.dev
-			```
-
 - [gitleaks-scan.sh](gitleaks-scan.sh) scans the repository for secrets and Azure identifiers using Gitleaks and the rules in [.gitleaks.toml](../.gitleaks.toml):
 	- By default scans the current working-tree contents of git-tracked files (respects `.gitignore`), so uncommitted/staged changes are included while local-only files such as `*.tfvars` do not produce findings.
 	- `--history` scans the full commit history instead.

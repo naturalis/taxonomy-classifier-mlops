@@ -18,7 +18,7 @@ Pydantic contracts.
 * Every component input/output must stay consistent with the typed contracts and
   [docs/CONTRACTS.md](docs/CONTRACTS.md). Update both together.
 * Never commit data, model weights, credentials, or `.tfvars`. Secrets go through Key Vault;
-  Azure auth uses GitHub OIDC.
+  Azure auth uses `az login` (managed identity in Azure ML runtime); no long-lived secrets.
 * Match the existing style: black and flake8 at line length 100, isort, mypy at the 3.10 floor.
   Run `pre-commit run --all-files` before proposing changes.
 
