@@ -8,14 +8,15 @@ CLI, Terraform, Python) or an equivalent local setup.
 See [infra/README.md](../../infra/README.md). In short:
 
 ```bash
-cd infra/envs/dev
-cp dev.tfbackend.example dev.tfbackend   # your Terraform state account
-cp dev.tfvars.example    dev.tfvars      # subscription, Entra groups, compute, datastores
-./deploy.sh dev            # plan
+cd infra/h1h3
+cp dev.tfvars.example dev.tfvars   # subscription, Entra groups, compute, datastores
+./deploy.sh dev            # plan (uses the committed dev.tfbackend)
 ./deploy.sh dev --apply    # apply after review
 ```
 
-Outputs include the workspace name, resource group, storage, and container registry.
+The `dev` and `stable` environments each have a committed `<env>.tfbackend`; pass `stable` in
+place of `dev` to target the stable environment. Outputs include the workspace name, resource
+group, storage, and container registry.
 
 ## 2. Register environments and components
 

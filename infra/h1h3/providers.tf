@@ -14,5 +14,16 @@ terraform {
       source  = "Azure/azapi"
       version = "~> 2.0"
     }
+
   }
+
+  backend "azurerm" {}
+
+
+}
+
+provider "azurerm" {
+  features {}
+  subscription_id     = var.subscription_id
+  storage_use_azuread = true
 }

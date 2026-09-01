@@ -6,7 +6,7 @@ usage() {
   cat <<'EOF'
 Usage: ./deploy.sh <environment> [options]
 
-Initialize, validate, and plan the Terraform stack for an environment.
+Initialize, validate, and plan the H1/H3 Terraform stack for an environment.
 The script only deploys when --apply is explicitly provided.
 
 Options:
@@ -18,8 +18,8 @@ Options:
 
 Examples:
   ./deploy.sh dev
-  ./deploy.sh dev --resource-group rg-taxmlops-dev
-  ./deploy.sh dev --resource-group rg-taxmlops-dev --apply
+  ./deploy.sh prd --resource-group rg-ai-seq-h3-prd
+  ./deploy.sh prd --resource-group rg-ai-seq-h3-prd --apply
 EOF
 }
 

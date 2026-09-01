@@ -68,7 +68,7 @@ flowchart TB
 
 ## Infrastructure topology
 
-Provisioned by the `aml-workspace` Terraform module.
+Provisioned by the H1/H3 Terraform stack (`infra/h1h3`).
 
 ```mermaid
 flowchart TB

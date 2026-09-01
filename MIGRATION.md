@@ -34,8 +34,10 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
 - [ ] **P1** — Move the core package as `taxonomy_classifier_mlops`; rename imports; tests green.
 - [x] **P2** — Move components, environments, scripts, and the devcontainer (lean). Jobs copied;
   templating off private datastores still pending.
-- [x] **P3** — Refactor infra into a reusable `aml-workspace` module + `envs/dev` root;
-  generalized naming, neutralized internal defaults. `terraform validate` runs in devcontainer/CI.
+- [x] **P3** — Move the H1/H3 infra (`infra/h1h3`) as-is from the originating repo so it manages
+  the existing `dev` and `stable` environments (committed `<env>.tfbackend`, unchanged addresses
+  and naming). No reusable-module refactor: the goal is to support existing infra, not a generic
+  blueprint. `terraform validate` runs in CI.
 - [x] **P4** — Two-tier CI: fast PR gate (lint+unit) + infra `terraform fmt/validate` + an
   Azure-gated (OIDC) `az ml job validate` on smoke pipelines. OIDC login-check workflow ported.
 - [x] **P5** — Reference DB validation gate + `reference_validation_report.json` (ADR 009):

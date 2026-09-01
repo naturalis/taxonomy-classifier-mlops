@@ -1,5 +1,5 @@
 output "resource_group_name" {
-  description = "Resource group name"
+  description = "H1H3 resource group name"
   value       = azurerm_resource_group.this.name
 }
 
@@ -43,6 +43,16 @@ output "aml_compute_clusters" {
       id   = cluster.id
     }
   }
+}
+
+output "projectdata_datastore_name" {
+  description = "Machine Learning Workspace projectdata datastore name"
+  value       = try(azapi_resource.datastores["projectdata"].name, null)
+}
+
+output "sequences_datastore_name" {
+  description = "Machine Learning Workspace sequences datastore name"
+  value       = try(azapi_resource.datastores["sequences"].name, null)
 }
 
 output "datastore_names" {

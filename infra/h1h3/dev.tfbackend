@@ -1,0 +1,5 @@
+resource_group_name  = "rg-tfstate"
+storage_account_name = "natstoaiseqtfstatedev"
+container_name       = "tfstate"
+key                  = "h1h3.terraform.tfstate"
+use_azuread_auth     = true

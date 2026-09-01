@@ -8,21 +8,21 @@ resource "random_string" "suffix" {
 
 data "azurerm_client_config" "current" {}
 
-data "azurerm_storage_account" "external_data" {
+data "azurerm_storage_account" "projectdata" {
   for_each = {
-    for account in var.external_data_storage_accounts :
-    account.external_storage_account_name => account
+    for account in var.projectdata_storage_accounts :
+    account.projectdata_storage_account_name => account
   }
 
-  name                = each.value.external_storage_account_name
-  resource_group_name = each.value.external_storage_resource_group_name
+  name                = each.value.projectdata_storage_account_name
+  resource_group_name = each.value.projectdata_storage_resource_group_name
 }
 
 locals {
   suffix              = random_string.suffix.result
-  resource_group_name = coalesce(var.resource_group_name, "rg-${var.name_prefix}-${var.environment}-${local.suffix}")
-  name_prefix         = "${var.name_prefix}-${var.environment}-${local.suffix}"
-  compact_name_prefix = "${replace(var.name_prefix, "-", "")}${var.environment}${local.suffix}"
+  resource_group_name = coalesce(var.resource_group_name, "rg-ai-seq-h3-${var.environment}-${local.suffix}")
+  name_prefix         = "ai-seq-${var.environment}-${local.suffix}"
+  compact_name_prefix = "aiseq${var.environment}${local.suffix}"
 
   key_vault_name          = "kv-${local.name_prefix}"
   log_analytics_name      = "law-${local.name_prefix}"
@@ -37,11 +37,11 @@ locals {
 
   common_tags = {
     environment = var.environment
-    project     = var.project
+    pipeline    = "h3"
   }
 
   datastore_account_names = {
-    for key, sa in data.azurerm_storage_account.external_data :
+    for key, sa in data.azurerm_storage_account.projectdata :
     key => sa.name
   }
 }
@@ -287,14 +287,12 @@ resource "azurerm_role_assignment" "ml_storage_reader" {
 }
 
 resource "azurerm_container_registry" "ml" {
-  name                = local.ml_container_registry_name
-  resource_group_name = azurerm_resource_group.this.name
-  location            = azurerm_resource_group.this.location
-  sku                 = "Basic"
-  admin_enabled       = false
-  # Configurable like the other resources. Note: disabling public access requires a Premium SKU
-  # (Basic does not support private endpoints), so keep this true unless the SKU is raised.
-  public_network_access_enabled = var.public_access_enabled
+  name                          = local.ml_container_registry_name
+  resource_group_name           = azurerm_resource_group.this.name
+  location                      = azurerm_resource_group.this.location
+  sku                           = "Basic"
+  admin_enabled                 = false
+  public_network_access_enabled = true
   zone_redundancy_enabled       = false
   tags                          = local.common_tags
 }
@@ -324,19 +322,19 @@ resource "azurerm_role_assignment" "aml_data_scientist_administrators" {
   principal_id         = each.value
 }
 
-resource "azurerm_role_assignment" "uai_external_data_storage_blob_reader" {
-  for_each             = data.azurerm_storage_account.external_data
+resource "azurerm_role_assignment" "uai_projectdata_storage_blob_reader" {
+  for_each             = data.azurerm_storage_account.projectdata
   scope                = each.value.id
   role_definition_name = "Storage Blob Data Reader"
   principal_id         = azurerm_user_assigned_identity.uai_ml_identity.principal_id
 }
 
-resource "azurerm_role_assignment" "data_scientists_external_data_storage_blob_reader" {
+resource "azurerm_role_assignment" "data_scientists_projectdata_storage_blob_reader" {
   for_each = {
-    for pair in setproduct(toset(var.data_scientist_group_object_ids), toset(keys(data.azurerm_storage_account.external_data))) :
+    for pair in setproduct(toset(var.data_scientist_group_object_ids), toset(keys(data.azurerm_storage_account.projectdata))) :
     "${pair[0]}-${pair[1]}" => {
       principal_id = pair[0]
-      account_id   = data.azurerm_storage_account.external_data[pair[1]].id
+      account_id   = data.azurerm_storage_account.projectdata[pair[1]].id
     }
   }
 
@@ -372,11 +370,11 @@ resource "azapi_resource" "datastores" {
   lifecycle {
     precondition {
       condition     = contains(keys(local.datastore_account_names), each.value.storage_account)
-      error_message = "datastore_definitions.storage_account must be an external-data storage account name from external_data_storage_accounts."
+      error_message = "datastore_definitions.storage_account must be a projectdata storage account name from projectdata_storage_accounts."
     }
   }
 
   depends_on = [
-    azurerm_role_assignment.uai_external_data_storage_blob_reader
+    azurerm_role_assignment.uai_projectdata_storage_blob_reader
   ]
 }

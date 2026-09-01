@@ -28,7 +28,7 @@ The blueprint's goal is a five-step path from clone to an evaluated experiment:
 
 ```bash
 # 1. Provision Azure (workspace, compute, RBAC) for your environment.
-cd infra/envs/dev && terraform init -backend-config=dev.tfbackend && terraform apply
+cd infra/h1h3 && terraform init -backend-config=dev.tfbackend && terraform apply
 
 # 2. Register environments and components into the workspace (see the runbooks).
 az ml component create -f components/dataset/component.yml -w <workspace> -g <resource-group>

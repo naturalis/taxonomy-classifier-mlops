@@ -32,8 +32,7 @@ jobs:
       fail-fast: false
       matrix:
         dir:
-          - infra/modules/aml-workspace
-          - infra/envs/dev
+          - infra/h1h3
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
