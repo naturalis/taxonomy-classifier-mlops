@@ -12,9 +12,15 @@ ms.topic: reference
 
 **Date**: 2026-07-09
 
+> [!NOTE]
+> **Amendment 2026-09-01:** GitHub Actions is not enabled for this organization and there are no
+> near-term plans to enable it, so no CI workflows are committed to this repository. The quality
+> gates below run locally (and in the devcontainer) via `pre-commit` and `pytest`; the CI-runner
+> reasoning in this ADR is retained for if/when Actions is enabled.
+
 **Work Required**:
 
-* CI workflow ([.github/workflows/ci.yml](../../.github/workflows/ci.yml)) and the Code row of the pre-production checklist (see workplan/6_h3_mvp_epics.md)
+* Local quality gates (`pre-commit` + `pytest`) and the Code row of the pre-production checklist
 
 ## Context
 

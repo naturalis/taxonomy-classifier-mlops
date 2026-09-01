@@ -157,7 +157,7 @@ hashes, and the upstream chain), so an artifact records what produced it without
 
 ## Before submitting: run the local gates
 
-The same checks CI runs (see [.github/workflows/ci.yml](../.github/workflows/ci.yml)):
+GitHub Actions is not enabled for this repository, so quality gates run locally:
 
 ```bash
 pre-commit run --all-files

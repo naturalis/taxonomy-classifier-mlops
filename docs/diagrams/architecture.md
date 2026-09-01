@@ -85,13 +85,15 @@ flowchart TB
   id -. RBAC .-> ws
 ```
 
-## CI workflow
+## Quality gates (local)
+
+GitHub Actions is not enabled in the organization, so no CI workflows are committed. Quality
+gates run locally (and in the devcontainer) before pushing:
 
 ```mermaid
 flowchart LR
-  pr[Pull request] --> fast[Fast gate:\nlint + unit tests]
-  pr --> infra[infra/** changed?]
-  infra -->|yes| tfval[terraform fmt + validate]
-  dispatch[Manual dispatch] --> oidc[OIDC login]
-  oidc --> azval[az ml job validate\nsmoke pipelines]
+  dev[Local change] --> pc[pre-commit:\nblack, flake8, isort, bandit, mypy, gitleaks]
+  pc --> ut[pytest:\nunit + data + output]
+  tf[infra/** changed] --> tfval[terraform fmt + validate]
+  spec[job specs] --> azval[az ml job validate\nagainst a workspace]
 ```

@@ -38,9 +38,10 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
   it manages
   the existing `dev` and `stable` environments (committed `<env>.tfbackend`, unchanged addresses
   and naming). No reusable-module refactor: the goal is to support existing infra, not a generic
-  blueprint. `terraform validate` runs in CI.
-- [x] **P4** — Two-tier CI: fast PR gate (lint+unit) + infra `terraform fmt/validate` + an
-  Azure-gated (OIDC) `az ml job validate` on smoke pipelines. OIDC login-check workflow ported.
+  blueprint. `terraform validate` is run locally.
+- [x] **P4** — Local quality gates only: pre-commit (lint/format/type/secrets) + `pytest`, with
+  `terraform fmt/validate` and `az ml job validate` run on demand. GitHub Actions is not enabled
+  in the organization, so no CI workflows are committed.
 - [x] **P5** — Reference DB validation gate + `reference_validation_report.json` (ADR 009):
   `reference_validation` module, CLI entrypoint, and tests.
 - [x] **P6** — Generate a **synthetic** sample dataset (no Azure, no licensing): generator script,
@@ -64,4 +65,4 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
 | `scripts/` | `scripts/` |
 | `docs/adr_mlops/` (ADR 001–007 + diagrams) | `docs/adr/` + `docs/diagrams/` |
 | `.devcontainer/` | `.devcontainer/` (lean: Python image + Azure/GH/Terraform features) |
-| `.github/workflows/ci.yml` | `.github/workflows/` |
+| `.github/workflows/ci.yml` | removed (GitHub Actions not enabled) |
