@@ -34,7 +34,8 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
 - [ ] **P1** — Move the core package as `taxonomy_classifier_mlops`; rename imports; tests green.
 - [x] **P2** — Move components, environments, scripts, and the devcontainer (lean). Jobs copied;
   templating off private datastores still pending.
-- [x] **P3** — Move the H1/H3 infra (`infra/h1h3`) as-is from the originating repo so it manages
+- [x] **P3** — Move the H1/H3 infra as-is from the originating repo (into `infra/aml-workspace`) so
+  it manages
   the existing `dev` and `stable` environments (committed `<env>.tfbackend`, unchanged addresses
   and naming). No reusable-module refactor: the goal is to support existing infra, not a generic
   blueprint. `terraform validate` runs in CI.
@@ -58,7 +59,7 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
 | `components/` | `components/` |
 | `jobs/` | `jobs/` (templated) |
 | `environments/` | `environments/` |
-| `infra/h1h3/` | `infra/` (module + env roots) |
+| `infra/h1h3/` | `infra/aml-workspace/` (moved as-is) |
 | `tests/` | `tests/` |
 | `scripts/` | `scripts/` |
 | `docs/adr_mlops/` (ADR 001–007 + diagrams) | `docs/adr/` + `docs/diagrams/` |

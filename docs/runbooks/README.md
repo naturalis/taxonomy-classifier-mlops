@@ -8,7 +8,7 @@ CLI, Terraform, Python) or an equivalent local setup.
 See [infra/README.md](../../infra/README.md). In short:
 
 ```bash
-cd infra/h1h3
+cd infra/aml-workspace
 cp dev.tfvars.example dev.tfvars   # subscription, Entra groups, compute, datastores
 ./deploy.sh dev            # plan (uses the committed dev.tfbackend)
 ./deploy.sh dev --apply    # apply after review

@@ -6,9 +6,9 @@ is moved as-is from `naturalis/ai-sequence-identification` (`infra/h1h3`) so it 
 
 ```text
 infra/
-  h1h3/   # H1/H3 Azure ML workspace stack: resource group, user-assigned identity, storage,
-          # container registry, key vault, log analytics, application insights, the Azure ML
-          # workspace, compute clusters, datastores, and RBAC.
+  aml-workspace/   # Azure ML workspace stack: resource group, user-assigned identity, storage,
+                   # container registry, key vault, log analytics, application insights, the
+                   # Azure ML workspace, compute clusters, datastores, and RBAC.
 ```
 
 ## Environments
@@ -17,8 +17,8 @@ Two environments share this stack, selected by backend config and its own state 
 
 | Environment | Backend config | State key |
 |-------------|----------------|-----------|
-| dev | [h1h3/dev.tfbackend](h1h3/dev.tfbackend) | `h1h3.terraform.tfstate` |
-| stable | [h1h3/stable.tfbackend](h1h3/stable.tfbackend) | `h3-stable.terraform.tfstate` |
+| dev | [aml-workspace/dev.tfbackend](aml-workspace/dev.tfbackend) | `h1h3.terraform.tfstate` |
+| stable | [aml-workspace/stable.tfbackend](aml-workspace/stable.tfbackend) | `h3-stable.terraform.tfstate` |
 
 State is stored in the `natstoaiseqtfstatedev` storage account (`tfstate` container) using Entra
 auth (`use_azuread_auth`), not access keys.
@@ -28,13 +28,13 @@ auth (`use_azuread_auth`), not access keys.
 - Terraform >= 1.6 and the Azure CLI, authenticated to the subscription.
 - Permission to manage the existing Azure ML workspace and its supporting resources.
 - A `<env>.tfvars` file (gitignored) with the subscription, Entra group object IDs, compute
-  clusters, and datastore definitions. Copy [h1h3/dev.tfvars.example](h1h3/dev.tfvars.example)
+  clusters, and datastore definitions. Copy [aml-workspace/dev.tfvars.example](aml-workspace/dev.tfvars.example)
   as a starting point.
 
 ## Deploy
 
 ```bash
-cd infra/h1h3
+cd infra/aml-workspace
 
 cp dev.tfvars.example dev.tfvars   # fill in your values (gitignored)
 

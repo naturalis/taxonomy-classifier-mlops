@@ -26,8 +26,8 @@ venv/
 *.tfbackend
 !*.tfbackend.example
 # Track the committed backend configs for the existing dev and stable environments.
-!infra/h1h3/dev.tfbackend
-!infra/h1h3/stable.tfbackend
+!infra/aml-workspace/dev.tfbackend
+!infra/aml-workspace/stable.tfbackend
 crash.log
 
 # OS / editor
