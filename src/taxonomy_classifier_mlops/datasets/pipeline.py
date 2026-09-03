@@ -8,7 +8,8 @@ import random
 import sys
 import tempfile
 import time
-from collections.abc import Iterator, Mapping
+from collections import Counter
+from collections.abc import Callable, Iterator, Mapping
 from itertools import islice
 from pathlib import Path
 
@@ -87,6 +88,34 @@ def _peak_rss_mb() -> float | None:
     return round(peak / divisor, 1)
 
 
+def _summarize_label_distribution(
+    rank_label_counts: dict[str, Counter[str]],
+    is_unknown: Callable[[str], bool],
+    top_n: int = 10,
+) -> dict[str, object]:
+    """Compact per-rank label distribution for the manifest.
+
+    For each rank: total curated rows, distinct non-unknown labels, unknown/blank count, and
+    the ``top_n`` most frequent non-unknown labels. Fine ranks (genus/species) are truncated to
+    ``top_n`` so the manifest stays small while still surfacing class imbalance.
+    """
+    distribution: dict[str, object] = {}
+    for rank, counts in rank_label_counts.items():
+        total = sum(counts.values())
+        unknown = sum(c for label, c in counts.items() if is_unknown(label))
+        known = sorted(
+            ((label, c) for label, c in counts.items() if not is_unknown(label)),
+            key=lambda kv: (-kv[1], kv[0]),
+        )
+        distribution[rank] = {
+            "total": total,
+            "distinct": len(known),
+            "unknown": unknown,
+            "top": [[label, c] for label, c in known[:top_n]],
+        }
+    return distribution
+
+
 def run_dataset(
     raw: Path,
     reference_db: Path,
@@ -136,6 +165,9 @@ def run_dataset(
     dropped = 0
     records_with_taxonomy = 0
     curated_records = 0
+    # Per-rank label tally over the curated rows, summarized into the manifest for
+    # class-imbalance/error analysis (no label distribution was persisted before).
+    rank_label_counts: dict[str, Counter[str]] = {rank: Counter() for rank in TAXONOMY_RANKS}
 
     jsonl_handle = (
         (curated_dir / "curated.jsonl").open("w", encoding="utf-8") if params.write_jsonl else None
@@ -166,6 +198,8 @@ def run_dataset(
                 if taxonomy:
                     records_with_taxonomy += 1
                 ranks = [taxonomy.get(rank, "") for rank in TAXONOMY_RANKS]
+                for rank_name, value in zip(TAXONOMY_RANKS, ranks):
+                    rank_label_counts[rank_name][value] += 1
                 temp_handle.write("\t".join([transformed.id, *ranks, transformed.sequence]) + "\n")
                 if jsonl_handle is not None:
                     jsonl_handle.write(transformed.model_dump_json() + "\n")
@@ -315,6 +349,9 @@ def run_dataset(
     )
 
     elapsed = max(time.monotonic() - started, 1e-9)
+    label_distribution = _summarize_label_distribution(
+        rank_label_counts, get_cleaner(params.taxonomy_cleaning).is_unknown
+    )
     summary: dict[str, object] = {
         "marker": params.marker,
         "refdb_source": params.refdb_source,
@@ -349,6 +386,7 @@ def run_dataset(
         "peak_rss_mb": _peak_rss_mb(),
         "config_hash": config.config_hash(),
         "dataset_params_hash": params.params_hash(),
+        "label_distribution": label_distribution,
         "preprocessing_config": config.model_dump(),
     }
     (splits_dir / "manifest.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

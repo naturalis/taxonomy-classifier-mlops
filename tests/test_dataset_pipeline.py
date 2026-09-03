@@ -166,6 +166,37 @@ def test_run_dataset_emits_labelled_taxonomy_table(tmp_path: Path) -> None:
     assert all(row["phylum"] in {"Ascomycota", "Basidiomycota"} for row in rows)
 
 
+def test_run_dataset_manifest_reports_label_distribution(tmp_path: Path) -> None:
+    fasta = tmp_path / "unite.fasta"
+    fasta.write_text(
+        ">UNITE|MF1|SH1.10FU k__Fungi;p__Ascomycota;c__Eurotiomycetes;"
+        "o__Eurotiales;f__Aspergillaceae;g__Aspergillus;s__Aspergillus_niger\n"
+        "ACGTACGTACGTACGT\n"
+        ">UNITE|MF2|SH2.10FU k__Fungi;p__Basidiomycota;c__Agaricomycetes;"
+        "o__Agaricales;f__Amanitaceae;g__Amanita;s__Amanita_muscaria\n"
+        "ACGTACGTACGTACGA\n"
+    )
+    params = DatasetParams(
+        marker="its",
+        refdb_source="UNITE",
+        refdb_snapshot="UNITE@2025-02-19",
+        train_fraction=0.5,
+        val_fraction=0.25,
+    )
+    summary = run_dataset(
+        fasta, tmp_path / "ref.txt", params, tmp_path / "curated", tmp_path / "splits"
+    )
+
+    dist = summary["label_distribution"]
+    assert set(dist) >= {"kingdom", "phylum", "genus"}
+    # Both records are Fungi: one kingdom class, no unknowns, two rows.
+    assert dist["kingdom"] == {"total": 2, "distinct": 1, "unknown": 0, "top": [["Fungi", 2]]}
+    # Two distinct genera, each once; top is [label, count] pairs sorted by frequency then name.
+    assert dist["genus"]["distinct"] == 2
+    assert dist["genus"]["unknown"] == 0
+    assert sorted(dist["genus"]["top"]) == [["Amanita", 1], ["Aspergillus", 1]]
+
+
 @pytest.mark.unit
 def test_split_ids_is_deterministic() -> None:
     params = DatasetParams(
