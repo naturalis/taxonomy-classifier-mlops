@@ -25,7 +25,7 @@ One component with a `--mode` selector dispatches to three processing modes (see
 |-----------|---------|-----------|-------|
 | `mode` | `reference` | all | `reference` \| `query` \| `ground_truth`. |
 | `crop_mode` | `fixed` | reference, query | `fixed` slice or `primer`-anchored crop. |
-| `include_kingdoms` | — | reference | If set (comma-separated), keep only records whose kingdom is in the list (case-insensitive). |
+| `include_kingdoms` | — | reference | If set (comma-separated), keep only records whose kingdom is in the list (case-insensitive); unset keeps all kingdoms. |
 | `taxonomy_cleaning` | `default_v1` | reference, ground_truth | Label-cleaning strategy. |
 | `match_by` | `id` | ground_truth | `id` \| `sequence_hash` referential key. |
 | `coverage_threshold` | `1.0` | ground_truth | Minimum matched fraction to pass. |
