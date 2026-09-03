@@ -80,7 +80,7 @@ One component with a `--mode` selector dispatches to three processing modes (see
 | `predictions` | uri_folder | Model predictions (`.jsonl`). |
 | `baseline` | uri_file | Baseline predictions to compare against. |
 | `truth` | uri_file (optional) | Ground-truth labels (`.jsonl` or LCA `.tsv`). |
-| `report` (out) | uri_folder | Metrics report. |
+| `report` (out) | uri_folder | Metrics `evaluation_report.json` plus per-record detail (`model_evaluation_records.jsonl`, and `baseline_evaluation_records.jsonl` when a baseline is scored). |
 
 | Parameter | Default | Notes |
 |-----------|---------|-------|

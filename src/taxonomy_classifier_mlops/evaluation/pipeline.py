@@ -97,34 +97,64 @@ def _evaluate_stream(
     taxonomic_levels: list[str],
     cleaner: Any,
     metrics: list[Metric],
+    records_path: Path | None = None,
 ) -> dict[str, Any]:
     matched_any = False
     is_tsv = predictions_path.suffix.lower() == ".tsv"
-    with open(predictions_path, "r", encoding="utf-8") as f:
-        headers = None
-        if is_tsv:
-            first_line = f.readline().strip()
-            if first_line:
-                headers = first_line.split("\t")
-        for line in f:
-            if not line.strip():
-                continue
+    records_handle = open(records_path, "w", encoding="utf-8") if records_path else None
+    try:
+        with open(predictions_path, "r", encoding="utf-8") as f:
+            headers = None
             if is_tsv:
-                cells = line.strip().split("\t")
-                row = dict(zip(headers or [], cells))
-                taxonomy = {k: v for k, v in row.items() if k in SUPPORTED_TAXONOMIC_LEVELS and v}
-                pred_record = TaxonomyRecord(id=row.get("id", ""), taxonomy=taxonomy)
-            else:
-                pred_record = TaxonomyRecord.model_validate_json(line)
-            if pred_record.id not in truth_dict:
-                continue
+                first_line = f.readline().strip()
+                if first_line:
+                    headers = first_line.split("\t")
+            for line in f:
+                if not line.strip():
+                    continue
+                if is_tsv:
+                    cells = line.strip().split("\t")
+                    row = dict(zip(headers or [], cells))
+                    taxonomy = {
+                        k: v for k, v in row.items() if k in SUPPORTED_TAXONOMIC_LEVELS and v
+                    }
+                    pred_record = TaxonomyRecord(id=row.get("id", ""), taxonomy=taxonomy)
+                else:
+                    pred_record = TaxonomyRecord.model_validate_json(line)
+                if pred_record.id not in truth_dict:
+                    continue
 
-            matched_any = True
-            truth_record = truth_dict[pred_record.id]
-            p, t, k = _sanitize(pred_record, truth_record, taxonomic_levels, cleaner)
+                matched_any = True
+                truth_record = truth_dict[pred_record.id]
+                p, t, k = _sanitize(pred_record, truth_record, taxonomic_levels, cleaner)
+                confidence = pred_record.confidence_per_level or {}
 
-            for m in metrics:
-                m.update(p, t, pred_record.confidence_per_level or {}, k)
+                for m in metrics:
+                    m.update(p, t, confidence, k)
+
+                # One JSON object per non-empty (matched) evaluation record for error analysis.
+                if records_handle is not None:
+                    records_handle.write(
+                        json.dumps(
+                            {
+                                "id": pred_record.id,
+                                "levels": {
+                                    level: {
+                                        "predicted": p[level],
+                                        "truth": t[level],
+                                        "correct": p[level] == t[level],
+                                        "known": k[level],
+                                        "confidence": confidence.get(level),
+                                    }
+                                    for level in taxonomic_levels
+                                },
+                            }
+                        )
+                        + "\n"
+                    )
+    finally:
+        if records_handle is not None:
+            records_handle.close()
 
     if not matched_any:
         raise ValueError(f"No prediction IDs in {predictions_path.name} matched the ground truth.")
@@ -201,6 +231,11 @@ def run_evaluation(
         taxonomy_tree=taxonomy_lookup,
     )
 
+    # Per-record evaluation detail (one JSON object per non-empty/matched record) lives beside
+    # the aggregate report, for error analysis (per-rank predicted/truth/correct/confidence).
+    records_dir = report_path.parent
+    model_records_path = records_dir / "model_evaluation_records.jsonl"
+
     logger.info("Evaluating model predictions...")
     model_metrics = _evaluate_stream(
         predictions,
@@ -208,23 +243,29 @@ def run_evaluation(
         taxonomic_levels,
         cleaner,
         factory.create_metrics(list(params.metrics)),
+        records_path=model_records_path,
     )
 
     baseline_metrics = {}
+    record_files = {"model": model_records_path.name}
     if baseline.exists():
         logger.info("Evaluating baseline predictions...")
+        baseline_records_path = records_dir / "baseline_evaluation_records.jsonl"
         baseline_metrics = _evaluate_stream(
             baseline,
             truth_dict,
             taxonomic_levels,
             cleaner,
             factory.create_metrics(list(params.metrics)),
+            records_path=baseline_records_path,
         )
+        record_files["baseline"] = baseline_records_path.name
 
     logger.info("Aggregating metrics...")
     final_report = {
         "model_metrics": model_metrics,
         "baseline_metrics": baseline_metrics,
+        "record_files": record_files,
     }
 
     with open(report_path, "w", encoding="utf-8") as f:

@@ -83,6 +83,22 @@ def test_run_evaluation_accepts_predictions_folder(tmp_path: Path) -> None:
     )
     assert (report_dir / "evaluation_report.json").exists()
 
+    # Per-record evaluation detail: one JSON object per non-empty (matched) record.
+    records_path = report_dir / "model_evaluation_records.jsonl"
+    assert records_path.exists()
+    records = [json.loads(line) for line in records_path.read_text().splitlines() if line.strip()]
+    by_id = {r["id"]: r for r in records}
+    assert set(by_id) == {"s1", "s2"}  # both predictions matched a truth row
+    assert by_id["s1"]["levels"]["genus"]["correct"] is True
+    assert by_id["s2"]["levels"]["genus"] == {
+        "predicted": "Culex",
+        "truth": "Anopheles",
+        "correct": False,
+        "known": True,
+        "confidence": None,
+    }
+    assert (report_dir / "baseline_evaluation_records.jsonl").exists()
+
 
 @pytest.mark.integration
 def test_run_evaluation_zero_model_truth_overlap_raises(tmp_path: Path) -> None:
