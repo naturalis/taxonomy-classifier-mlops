@@ -8,9 +8,9 @@ description: >-
   correctly (curated table + subsampled split id files -> model artifact -> batch
   predictions -> evaluation report), not model quality.
 
-  Evaluation uses the model predictions as their own baseline/truth (self-comparison) so
-  the evaluation stage is exercised end-to-end without a separate BLAST/LCA baseline or a
-  ground-truth stream. This is a smoke of stage hand-off, not a meaningful evaluation.
+  Evaluation uses the model predictions as their own truth (self-comparison) so
+  the evaluation stage is exercised end-to-end without a separate ground-truth
+  stream. This is a smoke of stage hand-off, not a meaningful evaluation.
 
   Scale/source: reads the pre-extracted COI-5P subset, caps at max_records, and subsamples
   the train split for a predictable, cheap CO1 slice. Output is TSV so the training and

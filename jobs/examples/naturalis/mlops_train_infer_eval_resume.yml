@@ -4,7 +4,7 @@ experiment_name: h3-mlops-smoke
 display_name: h3-mlops-subsample-resume-train-infer-eval-a100
 description: >-
   Dataset-reusing resume of the subsample MLOps smoke: runs training -> inference -> evaluation.
-  Uses the curated table as a stand-in for baseline/truth for the smoke test execution.
+  Uses the curated table as a stand-in for truth for the smoke test execution.
 settings:
   default_compute: azureml:gpu-NC24ADS-a100-lowpri
 jobs:

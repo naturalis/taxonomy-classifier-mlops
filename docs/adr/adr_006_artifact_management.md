@@ -59,7 +59,7 @@ Use tiered Azure Blob lifecycle-management rules keyed on the path prefix and `a
 
 The authoritative identifier is the Azure ML job or run id; the MLflow run id is also logged. Linkage is captured two ways:
 
-* **Blob index tags** on every artifact: `aml_run_id`, `mlflow_run_id`, `pipeline`, `marker`, `git_commit`, `config_ref` (the ADR 005 hash), `dataset_version`, `model_version`, `baseline_ref` (evaluation only), `artifact_type`, `created_at`.
+* **Blob index tags** on every artifact: `aml_run_id`, `mlflow_run_id`, `pipeline`, `marker`, `git_commit`, `config_ref` (the ADR 005 hash), `dataset_version`, `model_version`, `artifact_type`, `created_at`.
 * A **per-run `manifest.json`** listing all artifacts and the full lineage chain, so the end-to-end path is reconstructable:
 
 ```

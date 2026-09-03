@@ -37,7 +37,6 @@ flowchart LR
   refIn[(Reference: sequences + labels<br/>AGTAA... · Fungi;...;A.niger)]
   qIn[(Query: sequences only<br/>AGTAA... · no labels)]
   gtIn[(Ground-truth: verified labels<br/>mock communities, known composition<br/>researcher-reviewed & approved)]
-  baseIn[(BLAST / LCA baseline<br/>classical predictor, benchmarked vs model)]
   rep[(report/<br/>metrics)]
 
   subgraph DS[1 · Dataset]
@@ -56,23 +55,22 @@ flowchart LR
   end
 
   subgraph EV[4 · Evaluation]
-    ev[score model vs<br/>baseline and truth]
+    ev[score model<br/>vs truth]
   end
 
   refIn --> dref
   qIn --> dq
   gtIn --> dgt
-  baseIn --> dgt
 
   dref -->|curated table + splits<br/>+ preprocessing_config| tr
   tr -->|model| inf
   dq -->|query_sequences| inf
   inf -->|predictions.jsonl| ev
-  dgt -->|ground_truth_labels + cleaned baseline<br/>+ validation_report| ev
+  dgt -->|ground_truth_labels<br/>+ validation_report| ev
   ev -->|metrics report| rep
 
   classDef art fill:#e8f0fe,stroke:#4285f4,color:#111;
-  class refIn,qIn,gtIn,baseIn,rep art
+  class refIn,qIn,gtIn,rep art
   style DS fill:#fdf3bf,stroke:#e0b400,color:#111
   style TR fill:#fdf3bf,stroke:#e0b400,color:#111
   style INF fill:#fdf3bf,stroke:#e0b400,color:#111
