@@ -55,7 +55,7 @@ flowchart LR
   end
 
   subgraph EV[4 · Evaluation]
-    ev[score model<br/>vs truth]
+    ev[score model<br/>vs expected labels]
   end
 
   refIn --> dref

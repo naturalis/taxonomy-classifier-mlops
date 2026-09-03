@@ -59,17 +59,17 @@ def test_run_evaluation_accepts_predictions_folder(tmp_path: Path) -> None:
     ]
     _write_jsonl(predictions_dir / "predictions.jsonl", prediction_records)
 
-    truth_records = [
+    expected_labels_records = [
         {"id": "s1", "taxonomy": {"genus": "Aedes", "family": "Culicidae"}},
         {"id": "s2", "taxonomy": {"genus": "Anopheles", "family": "Culicidae"}},
     ]
-    truth = tmp_path / "truth.jsonl"
-    _write_jsonl(truth, truth_records)
+    expected_labels = tmp_path / "expected_labels.jsonl"
+    _write_jsonl(expected_labels, expected_labels_records)
 
     report_dir = tmp_path / "report"
     run_evaluation(
         predictions=predictions_dir,  # a folder, not a file
-        truth=truth,
+        expected_labels=expected_labels,
         params=EvaluationParams(taxonomic_levels=("genus", "family")),
         report_dir=report_dir,
     )
@@ -80,7 +80,7 @@ def test_run_evaluation_accepts_predictions_folder(tmp_path: Path) -> None:
     assert records_path.exists()
     records = [json.loads(line) for line in records_path.read_text().splitlines() if line.strip()]
     by_id = {r["id"]: r for r in records}
-    assert set(by_id) == {"s1", "s2"}  # both predictions matched a truth row
+    assert set(by_id) == {"s1", "s2"}  # both predictions matched an expected-label row
     assert by_id["s1"]["levels"]["genus"]["correct"] is True
     assert by_id["s2"]["levels"]["genus"] == {
         "predicted": "Culex",
@@ -92,14 +92,14 @@ def test_run_evaluation_accepts_predictions_folder(tmp_path: Path) -> None:
 
 
 @pytest.mark.integration
-def test_run_evaluation_missing_truth_raises(tmp_path: Path) -> None:
+def test_run_evaluation_missing_expected_labels_raises(tmp_path: Path) -> None:
     predictions = tmp_path / "predictions.jsonl"
     _write_jsonl(predictions, [{"id": "s1", "taxonomy": {"genus": "Aedes"}}])
 
-    with pytest.raises(FileNotFoundError, match="Truth file does not exist"):
+    with pytest.raises(FileNotFoundError, match="Expected-labels file does not exist"):
         run_evaluation(
             predictions=predictions,
-            truth=tmp_path / "missing_truth.jsonl",
+            expected_labels=tmp_path / "missing_expected_labels.jsonl",
             params=EvaluationParams(taxonomic_levels=("genus",)),
             report_dir=tmp_path / "report",
         )
@@ -109,15 +109,15 @@ def test_run_evaluation_missing_truth_raises(tmp_path: Path) -> None:
 def test_run_evaluation_zero_model_truth_overlap_raises(tmp_path: Path) -> None:
     predictions = tmp_path / "predictions.jsonl"
     _write_jsonl(predictions, [{"id": "s1", "taxonomy": {"genus": "Aedes"}}])
-    truth = tmp_path / "truth.jsonl"
-    _write_jsonl(truth, [{"id": "s2", "taxonomy": {"genus": "Culex"}}])
+    expected_labels = tmp_path / "expected_labels.jsonl"
+    _write_jsonl(expected_labels, [{"id": "s2", "taxonomy": {"genus": "Culex"}}])
 
     with pytest.raises(
         ValueError, match="No prediction IDs in predictions.jsonl matched the ground truth."
     ):
         run_evaluation(
             predictions=predictions,
-            truth=truth,
+            expected_labels=expected_labels,
             params=EvaluationParams(taxonomic_levels=("genus",)),
             report_dir=tmp_path / "report",
         )

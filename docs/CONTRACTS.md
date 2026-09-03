@@ -79,7 +79,7 @@ One component with a `--mode` selector dispatches to three processing modes (see
 | Port | Type | Notes |
 |------|------|-------|
 | `predictions` | uri_folder | Model predictions (`.jsonl`). |
-| `truth` | uri_file | Ground-truth labels (`.jsonl` or LCA `.tsv`). Required; a supplied path that does not exist raises `FileNotFoundError`. |
+| `expected_labels` | uri_file | Reference labels to score predictions against, from any labelled dataset (`.jsonl` or LCA `.tsv`). Required; a supplied path that does not exist raises `FileNotFoundError`. |
 | `report` (out) | uri_folder | Metrics `evaluation_report.json` plus per-record detail (`model_evaluation_records.jsonl`). |
 
 | Parameter | Default | Notes |

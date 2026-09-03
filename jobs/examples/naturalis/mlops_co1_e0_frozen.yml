@@ -159,7 +159,7 @@ jobs:
     compute: azureml:cpu-cluster
     inputs:
       predictions: ${{parent.jobs.inference.outputs.predictions}}
-      truth: ${{parent.jobs.dataset_ground_truth.outputs.output}}
+      expected_labels: ${{parent.jobs.dataset_ground_truth.outputs.output}}
       taxonomic_levels: "kingdom,phylum,class,order,family,genus"
     outputs:
       report:

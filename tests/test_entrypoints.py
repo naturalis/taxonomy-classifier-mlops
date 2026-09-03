@@ -193,7 +193,7 @@ def test_inference_entrypoint_maps_model_ref() -> None:
 @pytest.mark.unit
 def test_evaluation_entrypoint_splits_lists() -> None:
     args = evaluation.build_parser().parse_args(
-        ["--predictions", "p", "--truth", "t", "--report", "r"]
+        ["--predictions", "p", "--expected-labels", "t", "--report", "r"]
     )
     params = evaluation.build_params(args)
     assert params.taxonomic_levels == ("species", "genus", "family")

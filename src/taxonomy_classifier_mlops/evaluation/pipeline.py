@@ -165,13 +165,15 @@ def _evaluate_stream(
 def run_evaluation(
     *,
     predictions: Path,
-    truth: Path,
+    expected_labels: Path,
     params: EvaluationParams,
     report_dir: Path,
 ) -> None:
-    """Score model predictions against ground truth and write a metrics report.
+    """Score model predictions against expected labels and write a metrics report.
 
-    ``truth`` is required: a supplied path that does not resolve to an existing file raises
+    ``expected_labels`` is the reference set predictions are scored against; it can come from
+    any labelled dataset (verified ground truth, a curated reference table, another classifier's
+    output). It is required: a supplied path that does not resolve to an existing file raises
     ``FileNotFoundError`` rather than silently degrading, so a typo or a broken mount surfaces
     instead of producing a plausible-looking but meaningless report.
     """
@@ -179,9 +181,9 @@ def run_evaluation(
 
     # Chained pipelines bind upstream uri_folder outputs here; resolve to the JSONL/TSV file.
     predictions = _resolve_stream_path(predictions)
-    truth = _resolve_stream_path(truth)
-    if not truth.exists():
-        raise FileNotFoundError(f"Truth file does not exist: {truth}")
+    expected_labels = _resolve_stream_path(expected_labels)
+    if not expected_labels.exists():
+        raise FileNotFoundError(f"Expected-labels file does not exist: {expected_labels}")
 
     taxonomic_levels = _get_active_levels(params.taxonomic_levels)
     logger.info(f"Evaluating active levels: {taxonomic_levels}")
@@ -194,8 +196,8 @@ def run_evaluation(
         report_path = report_dir / "evaluation_report.json"
 
     truth_dict: dict[str, TaxonomyRecord] = {}
-    is_tsv = truth.suffix.lower() == ".tsv"
-    with open(truth, "r", encoding="utf-8") as f:
+    is_tsv = expected_labels.suffix.lower() == ".tsv"
+    with open(expected_labels, "r", encoding="utf-8") as f:
         headers = None
         if is_tsv:
             first_line = f.readline().strip()

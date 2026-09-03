@@ -13,7 +13,7 @@ from .logging_config import configure_logging
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="H3 evaluation stage")
     parser.add_argument("--predictions", required=True)
-    parser.add_argument("--truth", required=True)
+    parser.add_argument("--expected-labels", required=True)
     parser.add_argument("--metrics", default=",".join(SUPPORTED_EVALUATION_METRICS))
     parser.add_argument("--taxonomic-levels", default="species,genus,family")
     parser.add_argument("--report", required=True)
@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
     run_evaluation(
         predictions=Path(args.predictions),
-        truth=Path(args.truth),
+        expected_labels=Path(args.expected_labels),
         params=build_params(args),
         report_dir=Path(args.report),
     )

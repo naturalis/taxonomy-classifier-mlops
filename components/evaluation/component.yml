@@ -4,12 +4,12 @@ name: h3_evaluation
 display_name: H3 Evaluation
 version: 1
 description: >-
-  Score model predictions against ground-truth labels and compute taxonomic metrics.
+  Score model predictions against expected labels and compute taxonomic metrics.
   Contract: EvaluationParams in taxonomy_classifier_mlops.pipelines.contracts.
 inputs:
   predictions:
     type: uri_folder
-  truth:
+  expected_labels:
     type: uri_file
   metrics:
     type: string
@@ -25,7 +25,7 @@ environment: azureml:h3-cpu:1
 command: >-
   python -m taxonomy_classifier_mlops.pipelines.entrypoints.evaluation
   --predictions ${{inputs.predictions}}
-  --truth ${{inputs.truth}}
+  --expected-labels ${{inputs.expected_labels}}
   --metrics ${{inputs.metrics}}
   --taxonomic-levels ${{inputs.taxonomic_levels}}
   --report ${{outputs.report}}

@@ -8,7 +8,7 @@ description: >-
   correctly (curated table + subsampled split id files -> model artifact -> batch
   predictions -> evaluation report), not model quality.
 
-  Evaluation uses the model predictions as their own truth (self-comparison) so
+  Evaluation uses the model predictions as their own expected labels (self-comparison) so
   the evaluation stage is exercised end-to-end without a separate ground-truth
   stream. This is a smoke of stage hand-off, not a meaningful evaluation.
 
@@ -109,7 +109,7 @@ jobs:
     compute: azureml:cpu-cluster
     inputs:
       predictions: ${{parent.jobs.inference.outputs.predictions}}
-      truth:
+      expected_labels:
         type: uri_file
         path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/e2e/inference/predictions/predictions.jsonl
         mode: download

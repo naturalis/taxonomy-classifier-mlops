@@ -428,9 +428,9 @@ class TaxonomyRecord(BaseModel):
     """One sequence's taxonomy from a single source, exchanged as JSONL.
 
     A record describes *one* per-rank taxonomy assignment for a sequence. Its role
-    — model prediction or ground truth — is set by the pipeline stream it belongs to
-    (the evaluation stage's ``predictions``/``truth`` ports), not by the field names.
-    This keeps one schema for both so the inference producer stays label-free and
+    — model prediction or expected label — is set by the pipeline stream it belongs to
+    (the evaluation stage's ``predictions``/``expected_labels`` ports), not by the field
+    names. This keeps one schema for both so the inference producer stays label-free and
     evaluation can join streams by ``id`` and compare them symmetrically.
 
     ``taxonomy`` is keyed by rank name (for example ``genus``, ``species``); the
@@ -578,7 +578,11 @@ EVALUATION_CONTRACT = ComponentContract(
     pipeline="evaluation",
     inputs=(
         Port(name="predictions", type=PortType.URI_FOLDER, description="Model predictions."),
-        Port(name="truth", type=PortType.URI_FILE, description="Reference ground-truth labels."),
+        Port(
+            name="expected_labels",
+            type=PortType.URI_FILE,
+            description="Reference labels to score against (any labelled dataset).",
+        ),
     ),
     outputs=(
         Port(name="report", type=PortType.URI_FOLDER, description="Metrics and comparison report."),

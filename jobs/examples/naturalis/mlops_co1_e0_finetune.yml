@@ -139,7 +139,7 @@ jobs:
     compute: azureml:cpu-cluster
     inputs:
       predictions: ${{parent.jobs.inference.outputs.predictions}}
-      truth:
+      expected_labels:
         type: uri_file
         path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/CO1/20250522/CO1_2025-05-22_vs_curated_BOLD_2026-03-27_lca_result.tsv
         mode: download
