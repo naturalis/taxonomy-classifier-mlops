@@ -10,6 +10,7 @@ import tempfile
 import time
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
 
@@ -116,23 +117,39 @@ def _summarize_label_distribution(
     return distribution
 
 
-def run_dataset(
-    raw: Path,
-    reference_db: Path,
-    params: DatasetParams,
-    curated_dir: Path,
-    splits_dir: Path,
-) -> dict[str, object]:
-    """Run the dataset stage and write curated records and split manifests.
+@dataclass
+class _Pass1Result:
+    """Outputs of the streaming pass-1 curation: the in-memory sidecar plus the on-disk store."""
 
-    Applies the shared preprocessing transform (train-only curation drops records that
-    fail validation), then produces a deterministic train/val/test split. Taxonomy
-    label cleaning is ground-truth label preparation (Decision D7): the emitted label
-    columns are cleaned here, but that step is not part of the shared inference transform.
-    """
-    sources, excluded_sources = resolve_fasta_sources(Path(raw))
-    started = time.monotonic()
-    config = PreprocessingConfig(
+    units: list[LabelledUnit]
+    temp_path: Path
+    input_records: int
+    dropped_by_marker: int
+    dropped: int
+    dropped_by_kingdom: int
+    records_with_taxonomy: int
+    curated_records: int
+    rank_label_counts: dict[str, Counter[str]]
+
+
+@dataclass
+class _SplitResult:
+    """Train/val/test id lists plus the split bookkeeping surfaced in the manifest."""
+
+    train_ids: list[str]
+    val_ids: list[str]
+    test_ids: list[str]
+    train_ids_full: list[str]
+    dedup_conflicts: int
+    unique_hashes: int
+    rare_collapse: RareCollapse
+    rare_collapse_counts: dict[str, int]
+    subsampled_train_count: int
+
+
+def _build_preprocessing_config(params: DatasetParams) -> PreprocessingConfig:
+    """Resolve the shared crop/clean transform config from the dataset params."""
+    return PreprocessingConfig(
         marker=params.marker,
         crop_mode=params.crop_mode,
         primer_set=params.primer_set,
@@ -145,17 +162,20 @@ def run_dataset(
         taxonomy_cleaning=params.taxonomy_cleaning,
     )
 
-    curated_dir.mkdir(parents=True, exist_ok=True)
-    splits_dir.mkdir(parents=True, exist_ok=True)
-    header = ["ID", *TAXONOMY_RANKS, "sequence"]
-    rank_count = len(TAXONOMY_RANKS)
 
-    # Pass 1 (stream): transform/filter each record, append the curated row (id + raw
-    # taxonomy + sequence) to a temporary on-disk store, and keep only a compact sidecar in
-    # memory (id, truncated sequence hash, interned taxonomy). The big sequence payload is
-    # never fully resident, so a full BOLD-scale build fits a standard node (CO1 scale-up
-    # plan, two-pass architecture). ``curated.jsonl`` is written inline when requested.
-    record_stream = iter_fasta_records(sources)
+def _curate_pass1(
+    sources: list[Path],
+    config: PreprocessingConfig,
+    params: DatasetParams,
+    curated_dir: Path,
+) -> _Pass1Result:
+    """Pass 1 (stream): transform/filter each record, append the curated row (id + raw
+    taxonomy + sequence) to a temporary on-disk store, and keep only a compact sidecar in
+    memory (id, truncated sequence hash, interned taxonomy). The big sequence payload is
+    never fully resident, so a full BOLD-scale build fits a standard node (CO1 scale-up
+    plan, two-pass architecture). ``curated.jsonl`` is written inline when requested.
+    """
+    record_stream: Iterator[SequenceRecord] = iter_fasta_records(sources)
     if params.max_records > 0:
         record_stream = islice(record_stream, params.max_records)
 
@@ -225,127 +245,165 @@ def run_dataset(
         if jsonl_handle is not None:
             jsonl_handle.close()
 
-    marker_filtered_records = input_records - dropped_by_marker
+    return _Pass1Result(
+        units=units,
+        temp_path=temp_path,
+        input_records=input_records,
+        dropped_by_marker=dropped_by_marker,
+        dropped=dropped,
+        dropped_by_kingdom=dropped_by_kingdom,
+        records_with_taxonomy=records_with_taxonomy,
+        curated_records=curated_records,
+        rank_label_counts=rank_label_counts,
+    )
 
-    try:
-        # Aggregate on the sidecar only. Leakage-safe split: collapse identical sequences to
-        # hash groups so duplicates never straddle splits, then partition the groups
-        # (optionally stratified on the raw header rank; empty labels form __UNKNOWN__).
-        if params.dedup:
-            groups, dedup_conflicts = collapse_duplicates(units, params.conflict_policy)
-        else:
-            groups = [HashGroup(u.sequence_hash, u.id, u.taxonomy) for u in units]
-            dedup_conflicts = 0
-        unique_hashes = len({u.sequence_hash for u in units})
-        train_ids, val_ids, test_ids = split_hash_groups(
-            groups,
-            train_fraction=params.train_fraction,
-            val_fraction=params.val_fraction,
+
+def _compute_splits(units: list[LabelledUnit], params: DatasetParams) -> _SplitResult:
+    """Leakage-safe train/val/test split.
+
+    Collapse identical sequences to hash groups so duplicates never straddle splits, partition
+    the groups (optionally stratified), compute the rare-label collapse on the TRAIN split only,
+    optionally subsample the train split, then expand each representative back to every member id
+    so no curated row is orphaned.
+    """
+    if params.dedup:
+        groups, dedup_conflicts = collapse_duplicates(units, params.conflict_policy)
+    else:
+        groups = [HashGroup(u.sequence_hash, u.id, u.taxonomy) for u in units]
+        dedup_conflicts = 0
+    unique_hashes = len({u.sequence_hash for u in units})
+    train_ids, val_ids, test_ids = split_hash_groups(
+        groups,
+        train_fraction=params.train_fraction,
+        val_fraction=params.val_fraction,
+        seed=params.split_seed,
+        stratify=params.stratify,
+        stratify_rank_index=TAXONOMY_RANKS.index(params.stratify_rank),
+        min_stratum_size=params.min_stratum_size,
+    )
+
+    # Rare-label collapse is computed on the TRAIN split only (avoids leaking val/test
+    # label frequencies into the training label space) and then applied to every emitted
+    # row so the label columns are consistent across splits.
+    train_id_set = set(train_ids)
+    rare_collapse = RareCollapse(frozenset(), frozenset())
+    rare_collapse_counts = {"genus": 0, "species": 0}
+    if params.rare_collapse:
+        train_taxonomies: list[Mapping[str, str]] = [
+            dict(zip(TAXONOMY_RANKS, unit.taxonomy)) for unit in units if unit.id in train_id_set
+        ]
+        rare_collapse = build_rare_collapse(
+            train_taxonomies,
+            min_genus=params.rare_min_genus,
+            min_species=params.rare_min_species,
+        )
+        rare_collapse_counts = {
+            "genus": len(rare_collapse.rare_genera),
+            "species": len(rare_collapse.rare_species),
+        }
+
+    # Optional family-preserving subsample of the train split. The full train ids are
+    # retained in ``train_ids_full.txt`` for reproducibility and larger-budget reruns.
+    family_index = TAXONOMY_RANKS.index("family")
+    id_to_family = {g.representative_id: g.taxonomy[family_index] for g in groups}
+    train_ids_full = train_ids
+    subsampled_train_count = len(train_ids)
+    if params.subsample:
+        train_ids = subsample_train(
+            train_ids,
+            id_to_family,
+            target=params.subsample_target,
+            min_per_family=params.subsample_min_per_family,
+            max_per_family=params.subsample_max_per_family,
             seed=params.split_seed,
-            stratify=params.stratify,
-            stratify_rank_index=TAXONOMY_RANKS.index(params.stratify_rank),
-            min_stratum_size=params.min_stratum_size,
+        )
+        subsampled_train_count = len(train_ids)
+
+    # Whole-cluster assignment: dedup collapsed each set of identical sequences to a single
+    # representative for splitting, but every duplicate member must still land in a split so
+    # no curated row is orphaned. Expand each representative back to all ids that share its
+    # hash. All copies of a sequence share one hash and therefore ride into the same split,
+    # so the split stays leakage-safe. In non-dedup mode each row is its own group, so this
+    # is skipped entirely.
+    if params.dedup:
+        hash_to_member_ids: dict[str, list[str]] = {}
+        for unit in units:
+            hash_to_member_ids.setdefault(unit.sequence_hash, []).append(unit.id)
+        rep_to_members = {
+            group.representative_id: sorted(hash_to_member_ids[group.sequence_hash])
+            for group in groups
+        }
+        train_ids = [mid for rep in train_ids for mid in rep_to_members.get(rep, [rep])]
+        val_ids = [mid for rep in val_ids for mid in rep_to_members.get(rep, [rep])]
+        test_ids = [mid for rep in test_ids for mid in rep_to_members.get(rep, [rep])]
+        train_ids_full = [mid for rep in train_ids_full for mid in rep_to_members.get(rep, [rep])]
+        subsampled_train_count = len(train_ids)
+
+    return _SplitResult(
+        train_ids=train_ids,
+        val_ids=val_ids,
+        test_ids=test_ids,
+        train_ids_full=train_ids_full,
+        dedup_conflicts=dedup_conflicts,
+        unique_hashes=unique_hashes,
+        rare_collapse=rare_collapse,
+        rare_collapse_counts=rare_collapse_counts,
+        subsampled_train_count=subsampled_train_count,
+    )
+
+
+def _write_split_files(splits_dir: Path, split: _SplitResult, params: DatasetParams) -> None:
+    """Write the train/val/test id manifests (and the pre-subsample full train ids)."""
+    for name, ids in (("train", split.train_ids), ("val", split.val_ids), ("test", split.test_ids)):
+        text = "\n".join(ids)
+        (splits_dir / f"{name}_ids.txt").write_text(text + "\n" if text else "", encoding="utf-8")
+    if params.subsample:
+        text = "\n".join(split.train_ids_full)
+        (splits_dir / "train_ids_full.txt").write_text(
+            text + "\n" if text else "", encoding="utf-8"
         )
 
-        # Rare-label collapse is computed on the TRAIN split only (avoids leaking val/test
-        # label frequencies into the training label space) and then applied to every emitted
-        # row so the label columns are consistent across splits.
-        train_id_set = set(train_ids)
-        rare_collapse = RareCollapse(frozenset(), frozenset())
-        rare_collapse_counts = {"genus": 0, "species": 0}
-        if params.rare_collapse:
-            train_taxonomies: list[Mapping[str, str]] = [
-                dict(zip(TAXONOMY_RANKS, unit.taxonomy))
-                for unit in units
-                if unit.id in train_id_set
-            ]
-            rare_collapse = build_rare_collapse(
-                train_taxonomies,
-                min_genus=params.rare_min_genus,
-                min_species=params.rare_min_species,
-            )
-            rare_collapse_counts = {
-                "genus": len(rare_collapse.rare_genera),
-                "species": len(rare_collapse.rare_species),
-            }
 
-        # Optional family-preserving subsample of the train split. The full train ids are
-        # retained in ``train_ids_full.txt`` for reproducibility and larger-budget reruns.
-        family_index = TAXONOMY_RANKS.index("family")
-        id_to_family = {g.representative_id: g.taxonomy[family_index] for g in groups}
-        train_ids_full = train_ids
-        subsampled_train_count = len(train_ids)
-        if params.subsample:
-            train_ids = subsample_train(
-                train_ids,
-                id_to_family,
-                target=params.subsample_target,
-                min_per_family=params.subsample_min_per_family,
-                max_per_family=params.subsample_max_per_family,
-                seed=params.split_seed,
-            )
-            subsampled_train_count = len(train_ids)
+def _emit_curated_table(
+    temp_path: Path,
+    curated_dir: Path,
+    header: list[str],
+    rare_collapse: RareCollapse,
+    params: DatasetParams,
+) -> Path:
+    """Pass 2 (stream the temp store): re-emit the labelled table (id + per-rank taxonomy +
+    cropped sequence) consumable by the training stage, applying the collapse map to every row.
+    The streaming writer never holds the whole table in memory.
+    """
+    rank_count = len(TAXONOMY_RANKS)
+    suffix = "parquet" if params.output_format == "parquet" else "tsv"
+    curated_table_path = curated_dir / f"curated_taxonomy.{suffix}"
+    with CuratedTableWriter(header, curated_table_path, params.output_format) as writer:
+        with temp_path.open("r", encoding="utf-8") as temp_handle:
+            for line in temp_handle:
+                cells = line.rstrip("\n").split("\t", rank_count + 1)
+                row_id = cells[0]
+                ranks = cells[1 : 1 + rank_count]
+                sequence = cells[1 + rank_count]
+                if params.rare_collapse:
+                    collapsed = rare_collapse.apply(dict(zip(TAXONOMY_RANKS, ranks)))
+                    ranks = [collapsed.get(rank, "") for rank in TAXONOMY_RANKS]
+                writer.write_row([row_id, *ranks, sequence])
+    return curated_table_path
 
-        # Whole-cluster assignment: dedup collapsed each set of identical sequences to a single
-        # representative for splitting, but every duplicate member must still land in a split so
-        # no curated row is orphaned. Expand each representative back to all ids that share its
-        # hash. All copies of a sequence share one hash and therefore ride into the same split,
-        # so the split stays leakage-safe. In non-dedup mode each row is its own group, so this
-        # is skipped entirely.
-        if params.dedup:
-            hash_to_member_ids: dict[str, list[str]] = {}
-            for unit in units:
-                hash_to_member_ids.setdefault(unit.sequence_hash, []).append(unit.id)
-            rep_to_members = {
-                group.representative_id: sorted(hash_to_member_ids[group.sequence_hash])
-                for group in groups
-            }
-            train_ids = [mid for rep in train_ids for mid in rep_to_members.get(rep, [rep])]
-            val_ids = [mid for rep in val_ids for mid in rep_to_members.get(rep, [rep])]
-            test_ids = [mid for rep in test_ids for mid in rep_to_members.get(rep, [rep])]
-            train_ids_full = [
-                mid for rep in train_ids_full for mid in rep_to_members.get(rep, [rep])
-            ]
-            subsampled_train_count = len(train_ids)
 
-        for name, ids in (("train", train_ids), ("val", val_ids), ("test", test_ids)):
-            text = "\n".join(ids)
-            (splits_dir / f"{name}_ids.txt").write_text(
-                text + "\n" if text else "", encoding="utf-8"
-            )
-        if params.subsample:
-            text = "\n".join(train_ids_full)
-            (splits_dir / "train_ids_full.txt").write_text(
-                text + "\n" if text else "", encoding="utf-8"
-            )
+def _write_config_artifacts(
+    curated_dir: Path, config: PreprocessingConfig, rare_collapse: RareCollapse
+) -> None:
+    """Persist the resolved preprocessing config and the train-derived rare-collapse map.
 
-        # Pass 2 (stream the temp store): re-emit the labelled table (id + per-rank taxonomy
-        # + cropped sequence) consumable by the training stage, applying the collapse map to
-        # every row. The streaming writer never holds the whole table in memory.
-        suffix = "parquet" if params.output_format == "parquet" else "tsv"
-        curated_table_path = curated_dir / f"curated_taxonomy.{suffix}"
-        with CuratedTableWriter(header, curated_table_path, params.output_format) as writer:
-            with temp_path.open("r", encoding="utf-8") as temp_handle:
-                for line in temp_handle:
-                    cells = line.rstrip("\n").split("\t", rank_count + 1)
-                    row_id = cells[0]
-                    ranks = cells[1 : 1 + rank_count]
-                    sequence = cells[1 + rank_count]
-                    if params.rare_collapse:
-                        collapsed = rare_collapse.apply(dict(zip(TAXONOMY_RANKS, ranks)))
-                        ranks = [collapsed.get(rank, "") for rank in TAXONOMY_RANKS]
-                    writer.write_row([row_id, *ranks, sequence])
-    finally:
-        temp_path.unlink(missing_ok=True)
-
-    # Persist the resolved preprocessing config so the training stage can carry it into
-    # the model artifact and inference can re-apply the identical transform (parity).
+    ``preprocessing_config.json`` lets training carry the transform into the model artifact and
+    inference re-apply it (parity). ``rare_collapse.json`` lets ground-truth prep apply the same
+    collapse (ADR 007); an empty map means no collapse was applied.
+    """
     (curated_dir / "preprocessing_config.json").write_text(
         json.dumps(config.model_dump(), indent=2), encoding="utf-8"
     )
-
-    # Persist the train-derived rare-collapse map so ground-truth label preparation can apply
-    # the identical collapse (ADR 007); an empty map means no collapse was applied.
     (curated_dir / "rare_collapse.json").write_text(
         json.dumps(
             {
@@ -357,53 +415,80 @@ def run_dataset(
         encoding="utf-8",
     )
 
-    elapsed = max(time.monotonic() - started, 1e-9)
+
+def _build_manifest(
+    params: DatasetParams,
+    reference_db: Path,
+    sources: list[Path],
+    excluded_sources: list[str],
+    pass1: _Pass1Result,
+    split: _SplitResult,
+    config: PreprocessingConfig,
+    elapsed: float,
+) -> dict[str, object]:
+    """Assemble the run manifest summary from the pass-1 and split results."""
     label_distribution = _summarize_label_distribution(
-        rank_label_counts, get_cleaner(params.taxonomy_cleaning).is_unknown
+        pass1.rank_label_counts, get_cleaner(params.taxonomy_cleaning).is_unknown
     )
-    summary: dict[str, object] = {
+    return {
         "marker": params.marker,
         "refdb_source": params.refdb_source,
         "refdb_snapshot": params.refdb_snapshot,
         "reference_db": str(reference_db),
-        "input_records": input_records,
+        "input_records": pass1.input_records,
         "resolved_sources": [s.name for s in sources],
         "excluded_sources": excluded_sources,
         "filter_marker": params.filter_marker,
-        "marker_filtered_records": marker_filtered_records,
-        "dropped_by_marker": dropped_by_marker,
+        "marker_filtered_records": pass1.input_records - pass1.dropped_by_marker,
+        "dropped_by_marker": pass1.dropped_by_marker,
         "include_kingdoms": list(params.include_kingdoms or []),
-        "dropped_by_kingdom_filter": dropped_by_kingdom,
-        "curated_records": curated_records,
-        "records_with_taxonomy": records_with_taxonomy,
-        "dropped_records": dropped,
-        "split_counts": {"train": len(train_ids), "val": len(val_ids), "test": len(test_ids)},
-        "unique_hashes": unique_hashes,
+        "dropped_by_kingdom_filter": pass1.dropped_by_kingdom,
+        "curated_records": pass1.curated_records,
+        "records_with_taxonomy": pass1.records_with_taxonomy,
+        "dropped_records": pass1.dropped,
+        "split_counts": {
+            "train": len(split.train_ids),
+            "val": len(split.val_ids),
+            "test": len(split.test_ids),
+        },
+        "unique_hashes": split.unique_hashes,
         "dedup": params.dedup,
-        "dedup_conflicts": dedup_conflicts,
+        "dedup_conflicts": split.dedup_conflicts,
         "conflict_policy": params.conflict_policy,
         "stratify": params.stratify,
         "stratify_rank": params.stratify_rank,
         "subsample": params.subsample,
-        "subsampled_train_count": subsampled_train_count,
-        "full_train_count": len(train_ids_full),
+        "subsampled_train_count": split.subsampled_train_count,
+        "full_train_count": len(split.train_ids_full),
         "rare_collapse": params.rare_collapse,
-        "rare_collapse_counts": rare_collapse_counts,
+        "rare_collapse_counts": split.rare_collapse_counts,
         "output_format": params.output_format,
         "write_jsonl": params.write_jsonl,
         "max_records": params.max_records,
         "elapsed_seconds": round(elapsed, 2),
-        "records_per_second": round(input_records / elapsed) if input_records else 0,
+        "records_per_second": round(pass1.input_records / elapsed) if pass1.input_records else 0,
         "peak_rss_mb": _peak_rss_mb(),
         "config_hash": config.config_hash(),
         "dataset_params_hash": params.params_hash(),
         "label_distribution": label_distribution,
         "preprocessing_config": config.model_dump(),
     }
-    (splits_dir / "manifest.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
-    # Provenance sidecar: make the registered curated-table and split assets self-describing
-    # (source snapshot + config hashes) without depending on the registry or Studio lineage.
+
+def _write_lineage_sidecars(
+    curated_dir: Path,
+    splits_dir: Path,
+    raw: Path,
+    reference_db: Path,
+    sources: list[Path],
+    summary: dict[str, object],
+    curated_table_path: Path,
+    pass1: _Pass1Result,
+    split: _SplitResult,
+    config: PreprocessingConfig,
+    params: DatasetParams,
+) -> None:
+    """Write the provenance sidecar to both output dirs so the registered assets self-describe."""
     lineage_inputs: dict[str, object] = {
         "raw": str(raw),
         "reference_db": str(reference_db),
@@ -412,8 +497,8 @@ def run_dataset(
     lineage_outputs: dict[str, object] = {
         "curated_table": curated_table_path.name,
         "split_counts": summary["split_counts"],
-        "curated_records": curated_records,
-        "unique_hashes": unique_hashes,
+        "curated_records": pass1.curated_records,
+        "unique_hashes": split.unique_hashes,
     }
     lineage_config: dict[str, object] = {
         "marker": params.marker,
@@ -431,6 +516,62 @@ def run_dataset(
             outputs=lineage_outputs,
             config=lineage_config,
         )
+
+
+def run_dataset(
+    raw: Path,
+    reference_db: Path,
+    params: DatasetParams,
+    curated_dir: Path,
+    splits_dir: Path,
+) -> dict[str, object]:
+    """Run the dataset stage and write curated records and split manifests.
+
+    Applies the shared preprocessing transform (train-only curation drops records that
+    fail validation), then produces a deterministic train/val/test split. Taxonomy
+    label cleaning is ground-truth label preparation (Decision D7): the emitted label
+    columns are cleaned here, but that step is not part of the shared inference transform.
+    """
+    sources, excluded_sources = resolve_fasta_sources(Path(raw))
+    started = time.monotonic()
+    config = _build_preprocessing_config(params)
+
+    curated_dir.mkdir(parents=True, exist_ok=True)
+    splits_dir.mkdir(parents=True, exist_ok=True)
+    header = ["ID", *TAXONOMY_RANKS, "sequence"]
+
+    pass1 = _curate_pass1(sources, config, params, curated_dir)
+
+    try:
+        split = _compute_splits(pass1.units, params)
+        _write_split_files(splits_dir, split, params)
+        curated_table_path = _emit_curated_table(
+            pass1.temp_path, curated_dir, header, split.rare_collapse, params
+        )
+    finally:
+        pass1.temp_path.unlink(missing_ok=True)
+
+    _write_config_artifacts(curated_dir, config, split.rare_collapse)
+
+    elapsed = max(time.monotonic() - started, 1e-9)
+    summary = _build_manifest(
+        params, reference_db, sources, excluded_sources, pass1, split, config, elapsed
+    )
+    (splits_dir / "manifest.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+
+    _write_lineage_sidecars(
+        curated_dir,
+        splits_dir,
+        raw,
+        reference_db,
+        sources,
+        summary,
+        curated_table_path,
+        pass1,
+        split,
+        config,
+        params,
+    )
     return summary
 
 
