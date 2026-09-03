@@ -54,6 +54,9 @@ inputs:
   filter_marker:
     type: boolean
     default: true
+  include_kingdoms:
+    type: string
+    optional: true
   taxonomy_cleaning:
     type: string
     default: default_v1
@@ -161,6 +164,7 @@ command: >-
   --max-ambiguous-fraction ${{inputs.max_ambiguous_fraction}}
   --min-length ${{inputs.min_length}}
   --filter-marker ${{inputs.filter_marker}}
+  $[[--include-kingdoms ${{inputs.include_kingdoms}}]]
   --taxonomy-cleaning ${{inputs.taxonomy_cleaning}}
   --train-fraction ${{inputs.train_fraction}}
   --val-fraction ${{inputs.val_fraction}}

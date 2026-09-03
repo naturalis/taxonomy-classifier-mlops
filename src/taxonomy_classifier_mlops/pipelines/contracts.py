@@ -81,6 +81,11 @@ class DatasetParams(BaseModel):
         default=True,
         description="Keep only records whose header marker matches 'marker' (drops other loci).",
     )
+    include_kingdoms: tuple[str, ...] | None = Field(
+        default=None,
+        description="If set, keep only records whose kingdom is in this set "
+        "(case-insensitive). None keeps all kingdoms.",
+    )
     taxonomy_cleaning: str = Field(
         default="default_v1",
         description="Named taxonomy-cleaning strategy (see preprocessing.taxonomy registry).",

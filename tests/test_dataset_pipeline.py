@@ -132,6 +132,38 @@ def test_run_dataset_filter_marker_disabled_keeps_all(tmp_path: Path) -> None:
     assert summary["marker_filtered_records"] == 2
 
 
+def test_run_dataset_include_kingdoms_keeps_only_selected(tmp_path: Path) -> None:
+    fasta = tmp_path / "unite.fasta"
+    fasta.write_text(
+        ">UNITE|MF1|SH1 k__Fungi;p__Ascomycota;g__Aspergillus;s__Aspergillus_niger\n"
+        "ACGTACGTACGTACGT\n"
+        ">UNITE|MF2|SH2 k__Animalia;p__Arthropoda;g__Aedes;s__Aedes_aegypti\n"
+        "ACGTACGTACGTACGA\n"
+        ">UNITE|MF3|SH3 k__Fungi;p__Basidiomycota;g__Amanita;s__Amanita_muscaria\n"
+        "ACGTACGTACGTACGC\n"
+    )
+    params = DatasetParams(
+        marker="its",
+        refdb_source="UNITE",
+        refdb_snapshot="UNITE@2025-02-19",
+        filter_marker=False,
+        include_kingdoms=("fungi",),  # case-insensitive
+        train_fraction=0.5,
+        val_fraction=0.25,
+    )
+    curated_dir = tmp_path / "curated"
+    summary = run_dataset(fasta, tmp_path / "ref.txt", params, curated_dir, tmp_path / "splits")
+
+    assert summary["include_kingdoms"] == ["fungi"]
+    assert summary["dropped_by_kingdom_filter"] == 1  # the Animalia record
+    assert summary["curated_records"] == 2
+    kingdoms = {
+        line.split("\t")[1]
+        for line in (curated_dir / "curated_taxonomy.tsv").read_text().splitlines()[1:]
+    }
+    assert kingdoms == {"Fungi"}
+
+
 @pytest.mark.integration
 def test_run_dataset_emits_labelled_taxonomy_table(tmp_path: Path) -> None:
     from taxonomy_classifier_mlops.training.pipeline import read_taxonomy_rows

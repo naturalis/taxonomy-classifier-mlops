@@ -163,8 +163,11 @@ def run_dataset(
     input_records = 0
     dropped_by_marker = 0
     dropped = 0
+    dropped_by_kingdom = 0
     records_with_taxonomy = 0
     curated_records = 0
+    # Include-only kingdom filter (case-insensitive); None/empty keeps all kingdoms.
+    include_kingdoms = {k.strip().lower() for k in (params.include_kingdoms or ()) if k.strip()}
     # Per-rank label tally over the curated rows, summarized into the manifest for
     # class-imbalance/error analysis (no label distribution was persisted before).
     rank_label_counts: dict[str, Counter[str]] = {rank: Counter() for rank in TAXONOMY_RANKS}
@@ -193,8 +196,14 @@ def run_dataset(
                 if transformed.length < params.min_length:
                     dropped += 1
                     continue
-                curated_records += 1
                 taxonomy = parse_header_taxonomy(record.header or "")
+                if (
+                    include_kingdoms
+                    and (taxonomy.get("kingdom") or "").strip().lower() not in include_kingdoms
+                ):
+                    dropped_by_kingdom += 1
+                    continue
+                curated_records += 1
                 if taxonomy:
                     records_with_taxonomy += 1
                 ranks = [taxonomy.get(rank, "") for rank in TAXONOMY_RANKS]
@@ -363,6 +372,8 @@ def run_dataset(
         "filter_marker": params.filter_marker,
         "marker_filtered_records": marker_filtered_records,
         "dropped_by_marker": dropped_by_marker,
+        "include_kingdoms": list(params.include_kingdoms or []),
+        "dropped_by_kingdom_filter": dropped_by_kingdom,
         "curated_records": curated_records,
         "records_with_taxonomy": records_with_taxonomy,
         "dropped_records": dropped,

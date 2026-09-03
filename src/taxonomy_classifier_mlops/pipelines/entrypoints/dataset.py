@@ -42,6 +42,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-ambiguous-fraction", type=float, default=0.05)
     parser.add_argument("--min-length", type=int, default=1)
     parser.add_argument("--filter-marker", type=_str2bool, default=True)
+    parser.add_argument(
+        "--include-kingdoms",
+        default=None,
+        help="Comma-separated kingdoms to keep (case-insensitive); omit to keep all.",
+    )
     parser.add_argument("--taxonomy-cleaning", default="default_v1")
     parser.add_argument("--train-fraction", type=float, default=0.8)
     parser.add_argument("--val-fraction", type=float, default=0.1)
@@ -97,6 +102,9 @@ def build_params(args: argparse.Namespace) -> DatasetParams:
         max_ambiguous_fraction=args.max_ambiguous_fraction,
         min_length=args.min_length,
         filter_marker=args.filter_marker,
+        include_kingdoms=(
+            tuple(k.strip() for k in (args.include_kingdoms or "").split(",") if k.strip()) or None
+        ),
         taxonomy_cleaning=args.taxonomy_cleaning,
         train_fraction=args.train_fraction,
         val_fraction=args.val_fraction,
