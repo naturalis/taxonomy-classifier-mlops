@@ -8,6 +8,7 @@ from sklearn.metrics import f1_score
 
 from ...pipelines.contracts import SUPPORTED_TAXONOMIC_LEVELS
 from . import Metric
+from .registry import register_metric
 
 
 class F1Metric(Metric):
@@ -61,3 +62,6 @@ class F1Metric(Metric):
         result["mean_macro_f1"] = float(np.mean(macro_f1s)) if macro_f1s else 0.0
         result["mean_micro_f1"] = float(np.mean(micro_f1s)) if micro_f1s else 0.0
         return result
+
+
+register_metric("f1")(lambda _ctx: F1Metric())

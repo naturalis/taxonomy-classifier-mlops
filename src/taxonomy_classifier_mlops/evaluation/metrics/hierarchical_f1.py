@@ -4,6 +4,7 @@ from numbers import Number
 
 from ...pipelines.contracts import SUPPORTED_TAXONOMIC_LEVELS
 from . import Metric
+from .registry import register_metric
 
 
 def _ancestor_set(labels: dict[str, str], up_to_rank: str) -> set[str]:
@@ -78,3 +79,6 @@ class HierarchicalF1Metric(Metric):
 
         result["mean_hf1"] = sum(rank_means) / len(rank_means) if rank_means else 0.0
         return result
+
+
+register_metric("hierarchical_f1")(lambda _ctx: HierarchicalF1Metric())

@@ -263,3 +263,31 @@ class TestConfidenceBinning:
         result = m.result()
         assert result["genus_bin_0.9-1.0_unknown_rate"] == 1.0
         assert result["genus_n_unknown"] == 1
+
+
+# -- Metric registry / factory --------------------------------------------------
+
+
+class TestMetricsFactory:
+    def test_registry_matches_supported_metrics(self):
+        # The registry (evaluation) and SUPPORTED_EVALUATION_METRICS (contract) are separate
+        # declarations; this guard keeps them from drifting when a metric is added or renamed.
+        from taxonomy_classifier_mlops.evaluation.metrics.registry import registered_metric_names
+        from taxonomy_classifier_mlops.pipelines.contracts import SUPPORTED_EVALUATION_METRICS
+
+        assert registered_metric_names() == set(SUPPORTED_EVALUATION_METRICS)
+
+    def test_factory_builds_every_supported_metric(self):
+        from taxonomy_classifier_mlops.evaluation.metricsfactory import MetricsFactory
+        from taxonomy_classifier_mlops.pipelines.contracts import SUPPORTED_EVALUATION_METRICS
+
+        factory = MetricsFactory(taxonomic_levels=["genus", "species"], taxonomy_tree={})
+        metrics = factory.create_metrics(list(SUPPORTED_EVALUATION_METRICS))
+        assert len(metrics) == len(SUPPORTED_EVALUATION_METRICS)
+
+    def test_factory_rejects_unknown_metric(self):
+        from taxonomy_classifier_mlops.evaluation.metricsfactory import MetricsFactory
+
+        factory = MetricsFactory(taxonomic_levels=["genus"], taxonomy_tree={})
+        with pytest.raises(ValueError, match="Unsupported metric: nope"):
+            factory.create_metric("nope")

@@ -3,6 +3,7 @@
 from numbers import Number
 
 from . import Metric
+from .registry import register_metric
 
 
 class OverClassificationMetric(Metric):
@@ -39,3 +40,6 @@ class OverClassificationMetric(Metric):
             )
             for level in self._taxonomic_levels
         }
+
+
+register_metric("over_classification")(lambda ctx: OverClassificationMetric(ctx.taxonomic_levels))

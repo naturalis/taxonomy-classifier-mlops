@@ -6,6 +6,7 @@ import numpy as np
 
 from ...pipelines.contracts import SUPPORTED_TAXONOMIC_LEVELS
 from . import Metric
+from .registry import register_metric
 
 _DEFAULT_BIN_EDGES = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 
@@ -73,3 +74,6 @@ class ConfidenceBinningMetric(Metric):
                     result[f"{level}_bin_{bin_label}_unknown_rate"] = 0.0
 
         return result
+
+
+register_metric("confidence_binning")(lambda _ctx: ConfidenceBinningMetric())

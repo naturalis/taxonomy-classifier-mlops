@@ -5,6 +5,7 @@ from numbers import Number
 
 from ...pipelines.contracts import SUPPORTED_TAXONOMIC_LEVELS
 from . import Metric
+from .registry import register_metric
 
 
 class BiologicalConsistencyMetric(Metric):
@@ -73,3 +74,8 @@ class BiologicalConsistencyMetric(Metric):
                 result[f"violations_at_{level}"] = self._violations[level]
 
         return result
+
+
+register_metric("biological_consistency")(
+    lambda ctx: BiologicalConsistencyMetric(taxonomy_tree=ctx.taxonomy_tree)
+)
