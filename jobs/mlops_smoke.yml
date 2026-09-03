@@ -12,9 +12,8 @@ description: >-
   Handoff: the dataset stage emits single-file outputs (curated_table, train_ids, val_ids,
   preprocessing_config) alongside its curated/ and splits/ folders, so the training and
   inference file inputs can bind them (Azure ML cannot sub-path a folder output into a
-  uri_file input). Evaluation self-compares the model predictions (predictions as both
-  baseline and truth) so the stage runs end to end without a separate BLAST/LCA baseline or a
-  ground-truth stream.
+  uri_file input). Evaluation self-compares the model predictions (truth = predictions) so the
+  stage runs end to end without a separate ground-truth stream.
 
   Compute: the dataset and evaluation stages run on cpu-cluster; training and inference need a
   GPU cluster (gpu-t4-lowpri by default). Provision these with the Terraform in infra/ before
@@ -100,10 +99,6 @@ jobs:
     compute: azureml:cpu-cluster
     inputs:
       predictions: ${{parent.jobs.inference.outputs.predictions}}
-      baseline:
-        type: uri_file
-        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/samples/inference/predictions/predictions.jsonl
-        mode: download
       truth:
         type: uri_file
         path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/samples/inference/predictions/predictions.jsonl

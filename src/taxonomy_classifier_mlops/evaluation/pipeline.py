@@ -165,19 +165,23 @@ def _evaluate_stream(
 def run_evaluation(
     *,
     predictions: Path,
-    baseline: Path,
+    truth: Path,
     params: EvaluationParams,
     report_dir: Path,
-    truth: Path | None = None,
 ) -> None:
-    """Compare predictions to baselines and write a metrics report."""
+    """Score model predictions against ground truth and write a metrics report.
+
+    ``truth`` is required: a supplied path that does not resolve to an existing file raises
+    ``FileNotFoundError`` rather than silently degrading, so a typo or a broken mount surfaces
+    instead of producing a plausible-looking but meaningless report.
+    """
     logger.info("Starting evaluation stage...")
 
-    # Chained pipelines bind upstream uri_folder outputs here; resolve to the JSONL file.
+    # Chained pipelines bind upstream uri_folder outputs here; resolve to the JSONL/TSV file.
     predictions = _resolve_stream_path(predictions)
-    baseline = _resolve_stream_path(baseline)
-    if truth is not None:
-        truth = _resolve_stream_path(truth)
+    truth = _resolve_stream_path(truth)
+    if not truth.exists():
+        raise FileNotFoundError(f"Truth file does not exist: {truth}")
 
     taxonomic_levels = _get_active_levels(params.taxonomic_levels)
     logger.info(f"Evaluating active levels: {taxonomic_levels}")
@@ -189,41 +193,30 @@ def run_evaluation(
         report_dir.mkdir(parents=True, exist_ok=True)
         report_path = report_dir / "evaluation_report.json"
 
-    truth_dict = {}
-    taxonomy_lookup = {}
+    truth_dict: dict[str, TaxonomyRecord] = {}
+    is_tsv = truth.suffix.lower() == ".tsv"
+    with open(truth, "r", encoding="utf-8") as f:
+        headers = None
+        if is_tsv:
+            first_line = f.readline().strip()
+            if first_line:
+                headers = first_line.split("\t")
+        for line in f:
+            if line.strip():
+                if is_tsv:
+                    cells = line.strip().split("\t")
+                    row = dict(zip(headers or [], cells))
+                    taxonomy = {
+                        k: v for k, v in row.items() if k in SUPPORTED_TAXONOMIC_LEVELS and v
+                    }
+                    record = TaxonomyRecord(id=row.get("id", ""), taxonomy=taxonomy)
+                else:
+                    record = TaxonomyRecord.model_validate_json(line)
+                truth_dict[record.id] = record
 
-    # If truth is missing, fallback to using baseline as the ground truth
-    truth_source = truth if (truth and truth.exists()) else baseline
-
-    if truth_source and truth_source.exists():
-        if not (truth and truth.exists()):
-            logger.warning("No truth file provided. Using baseline as ground truth for evaluation.")
-
-        is_tsv = truth_source.suffix.lower() == ".tsv"
-        with open(truth_source, "r", encoding="utf-8") as f:
-            headers = None
-            if is_tsv:
-                first_line = f.readline().strip()
-                if first_line:
-                    headers = first_line.split("\t")
-            for line in f:
-                if line.strip():
-                    if is_tsv:
-                        cells = line.strip().split("\t")
-                        row = dict(zip(headers or [], cells))
-                        taxonomy = {
-                            k: v for k, v in row.items() if k in SUPPORTED_TAXONOMIC_LEVELS and v
-                        }
-                        record = TaxonomyRecord(id=row.get("id", ""), taxonomy=taxonomy)
-                    else:
-                        record = TaxonomyRecord.model_validate_json(line)
-                    truth_dict[record.id] = record
-
-        truth_records = [record.taxonomy for record in truth_dict.values()]
-        truth_df = pd.DataFrame(truth_records)
-        taxonomy_lookup = _build_taxonomy_lookup(truth_df, tuple(taxonomic_levels))
-    else:
-        logger.warning("Neither truth nor baseline provided. Evaluation metrics will be empty.")
+    truth_records = [record.taxonomy for record in truth_dict.values()]
+    truth_df = pd.DataFrame(truth_records)
+    taxonomy_lookup = _build_taxonomy_lookup(truth_df, tuple(taxonomic_levels))
 
     cleaner = get_cleaner("default_v1")
     factory = MetricsFactory(
@@ -246,26 +239,10 @@ def run_evaluation(
         records_path=model_records_path,
     )
 
-    baseline_metrics = {}
-    record_files = {"model": model_records_path.name}
-    if baseline.exists():
-        logger.info("Evaluating baseline predictions...")
-        baseline_records_path = records_dir / "baseline_evaluation_records.jsonl"
-        baseline_metrics = _evaluate_stream(
-            baseline,
-            truth_dict,
-            taxonomic_levels,
-            cleaner,
-            factory.create_metrics(list(params.metrics)),
-            records_path=baseline_records_path,
-        )
-        record_files["baseline"] = baseline_records_path.name
-
     logger.info("Aggregating metrics...")
     final_report = {
         "model_metrics": model_metrics,
-        "baseline_metrics": baseline_metrics,
-        "record_files": record_files,
+        "record_files": {"model": model_records_path.name},
     }
 
     with open(report_path, "w", encoding="utf-8") as f:

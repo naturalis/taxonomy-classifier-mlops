@@ -59,13 +59,6 @@ def test_run_evaluation_accepts_predictions_folder(tmp_path: Path) -> None:
     ]
     _write_jsonl(predictions_dir / "predictions.jsonl", prediction_records)
 
-    baseline_records = [
-        {"id": "s1", "taxonomy": {"genus": "Aedes", "family": "Culicidae"}},
-        {"id": "s2", "taxonomy": {"genus": "Unknown", "family": "Unknown"}},
-    ]
-    baseline = tmp_path / "baseline.jsonl"
-    _write_jsonl(baseline, baseline_records)
-
     truth_records = [
         {"id": "s1", "taxonomy": {"genus": "Aedes", "family": "Culicidae"}},
         {"id": "s2", "taxonomy": {"genus": "Anopheles", "family": "Culicidae"}},
@@ -76,10 +69,9 @@ def test_run_evaluation_accepts_predictions_folder(tmp_path: Path) -> None:
     report_dir = tmp_path / "report"
     run_evaluation(
         predictions=predictions_dir,  # a folder, not a file
-        baseline=baseline,
+        truth=truth,
         params=EvaluationParams(taxonomic_levels=("genus", "family")),
         report_dir=report_dir,
-        truth=truth,
     )
     assert (report_dir / "evaluation_report.json").exists()
 
@@ -97,15 +89,26 @@ def test_run_evaluation_accepts_predictions_folder(tmp_path: Path) -> None:
         "known": True,
         "confidence": None,
     }
-    assert (report_dir / "baseline_evaluation_records.jsonl").exists()
+
+
+@pytest.mark.integration
+def test_run_evaluation_missing_truth_raises(tmp_path: Path) -> None:
+    predictions = tmp_path / "predictions.jsonl"
+    _write_jsonl(predictions, [{"id": "s1", "taxonomy": {"genus": "Aedes"}}])
+
+    with pytest.raises(FileNotFoundError, match="Truth file does not exist"):
+        run_evaluation(
+            predictions=predictions,
+            truth=tmp_path / "missing_truth.jsonl",
+            params=EvaluationParams(taxonomic_levels=("genus",)),
+            report_dir=tmp_path / "report",
+        )
 
 
 @pytest.mark.integration
 def test_run_evaluation_zero_model_truth_overlap_raises(tmp_path: Path) -> None:
     predictions = tmp_path / "predictions.jsonl"
     _write_jsonl(predictions, [{"id": "s1", "taxonomy": {"genus": "Aedes"}}])
-    baseline = tmp_path / "baseline.jsonl"
-    _write_jsonl(baseline, [])
     truth = tmp_path / "truth.jsonl"
     _write_jsonl(truth, [{"id": "s2", "taxonomy": {"genus": "Culex"}}])
 
@@ -114,29 +117,7 @@ def test_run_evaluation_zero_model_truth_overlap_raises(tmp_path: Path) -> None:
     ):
         run_evaluation(
             predictions=predictions,
-            baseline=baseline,
+            truth=truth,
             params=EvaluationParams(taxonomic_levels=("genus",)),
             report_dir=tmp_path / "report",
-            truth=truth,
-        )
-
-
-@pytest.mark.integration
-def test_run_evaluation_zero_baseline_truth_overlap_raises(tmp_path: Path) -> None:
-    predictions = tmp_path / "predictions.jsonl"
-    _write_jsonl(predictions, [{"id": "s1", "taxonomy": {"genus": "Aedes"}}])
-    baseline = tmp_path / "baseline.jsonl"
-    _write_jsonl(baseline, [{"id": "s3", "taxonomy": {"genus": "Aedes"}}])
-    truth = tmp_path / "truth.jsonl"
-    _write_jsonl(truth, [{"id": "s1", "taxonomy": {"genus": "Aedes"}}])
-
-    with pytest.raises(
-        ValueError, match="No prediction IDs in baseline.jsonl matched the ground truth."
-    ):
-        run_evaluation(
-            predictions=predictions,
-            baseline=baseline,
-            params=EvaluationParams(taxonomic_levels=("genus",)),
-            report_dir=tmp_path / "report",
-            truth=truth,
         )

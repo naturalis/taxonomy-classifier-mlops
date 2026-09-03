@@ -79,12 +79,10 @@ One component with a `--mode` selector dispatches to three processing modes (see
 | Port | Type | Notes |
 |------|------|-------|
 | `predictions` | uri_folder | Model predictions (`.jsonl`). |
-| `baseline` | uri_file | Baseline predictions to compare against. |
-| `truth` | uri_file (optional) | Ground-truth labels (`.jsonl` or LCA `.tsv`). |
-| `report` (out) | uri_folder | Metrics `evaluation_report.json` plus per-record detail (`model_evaluation_records.jsonl`, and `baseline_evaluation_records.jsonl` when a baseline is scored). |
+| `truth` | uri_file | Ground-truth labels (`.jsonl` or LCA `.tsv`). Required; a supplied path that does not exist raises `FileNotFoundError`. |
+| `report` (out) | uri_folder | Metrics `evaluation_report.json` plus per-record detail (`model_evaluation_records.jsonl`). |
 
 | Parameter | Default | Notes |
 |-----------|---------|-------|
 | `metrics` | `f1,hierarchical_f1,biological_consistency,confidence_binning,over_classification` | Supported metrics; the entrypoint default derives from `SUPPORTED_EVALUATION_METRICS`. |
 | `taxonomic_levels` | `species,genus,family` | Ranks to score. |
-| `baseline_refs` | `blast,lca` | Baseline sources compared against. |

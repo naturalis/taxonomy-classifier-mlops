@@ -428,11 +428,10 @@ class TaxonomyRecord(BaseModel):
     """One sequence's taxonomy from a single source, exchanged as JSONL.
 
     A record describes *one* per-rank taxonomy assignment for a sequence. Its role
-    — model prediction, BLAST/LCA baseline, or ground truth — is set by the pipeline
-    stream it belongs to (the evaluation stage's ``predictions``/``baseline``/``truth``
-    ports), not by the field names. This keeps one schema for all three so the
-    inference producer stays label-free and evaluation can join streams by ``id``
-    and compare them symmetrically.
+    — model prediction or ground truth — is set by the pipeline stream it belongs to
+    (the evaluation stage's ``predictions``/``truth`` ports), not by the field names.
+    This keeps one schema for both so the inference producer stays label-free and
+    evaluation can join streams by ``id`` and compare them symmetrically.
 
     ``taxonomy`` is keyed by rank name (for example ``genus``, ``species``); the
     active ranks follow whatever produced the record, so the schema stays rank-list
@@ -505,9 +504,6 @@ class EvaluationParams(BaseModel):
         )
     )
     taxonomic_levels: tuple[str, ...] = Field(default=("species", "genus", "family"))
-    baseline_refs: tuple[str, ...] = Field(
-        default=("blast", "lca"), description="Reference baselines to compare against."
-    )
     acceptance_thresholds: dict[str, float] | None = Field(
         default=None, description="Per-level thresholds; unset pending the Open Decision."
     )
@@ -582,8 +578,7 @@ EVALUATION_CONTRACT = ComponentContract(
     pipeline="evaluation",
     inputs=(
         Port(name="predictions", type=PortType.URI_FOLDER, description="Model predictions."),
-        Port(name="baseline", type=PortType.URI_FILE, description="BLAST/LCA baseline outputs."),
-        Port(name="truth", type=PortType.URI_FILE, description="Reference truth.", optional=True),
+        Port(name="truth", type=PortType.URI_FILE, description="Reference ground-truth labels."),
     ),
     outputs=(
         Port(name="report", type=PortType.URI_FOLDER, description="Metrics and comparison report."),

@@ -64,10 +64,6 @@ jobs:
     compute: azureml:cpu-cluster
     inputs:
       predictions: ${{parent.jobs.inference.outputs.predictions}}
-      baseline:
-        type: uri_file
-        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/inference-a100/predictions/predictions.jsonl
-        mode: download
       truth:
         type: uri_file
         path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/inference-a100/predictions/predictions.jsonl
