@@ -1,0 +1,158 @@
+"""Tests for the cross-run comparison report (model/data version dashboards)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from taxonomy_classifier_mlops.reporting import ComparisonSpec, RunRef, generate_report
+from taxonomy_classifier_mlops.reporting.comparison import (
+    LoadedRun,
+    collect_warnings,
+    compute_deltas,
+    headline_table,
+    load_run,
+    metric_keys,
+)
+
+
+def _write_run(
+    run_dir: Path,
+    comparable: dict[str, dict[str, float]],
+    *,
+    metrics: tuple[str, ...] = ("f1",),
+    levels: tuple[str, ...] = ("genus", "species"),
+    model_ref: str = "m:1",
+    expected: str = "co1@1",
+) -> None:
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "evaluation_report.json").write_text(
+        json.dumps({"model_metrics": {}, "comparable_metrics": comparable, "record_files": {}}),
+        encoding="utf-8",
+    )
+    (run_dir / "eval_metadata.json").write_text(
+        json.dumps(
+            {
+                "model_ref": model_ref,
+                "expected_labels_ref": expected,
+                "metrics": list(metrics),
+                "taxonomic_levels": list(levels),
+                "git_commit": "abc123",
+                "created_at": "2026-01-01T00:00:00+00:00",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+def _loaded(label: str, comparable: dict[str, dict[str, float]], **kw: object) -> LoadedRun:
+    return LoadedRun(
+        label=label,
+        model_version=kw.get("model_version"),  # type: ignore[arg-type]
+        data_version=kw.get("data_version"),  # type: ignore[arg-type]
+        comparable=comparable,
+        metrics=kw.get("metrics", ("f1",)),  # type: ignore[arg-type]
+        taxonomic_levels=kw.get("levels", ("genus", "species")),  # type: ignore[arg-type]
+        model_ref=kw.get("model_ref"),  # type: ignore[arg-type]
+        git_commit=kw.get("git_commit"),  # type: ignore[arg-type]
+        created_at=kw.get("created_at"),  # type: ignore[arg-type]
+    )
+
+
+@pytest.mark.unit
+def test_load_run_reads_report_and_metadata(tmp_path: Path) -> None:
+    run_dir = tmp_path / "e0"
+    _write_run(run_dir, {"f1_metrics": {"headline": 0.8, "genus": 0.9}}, model_ref="m:3")
+    loaded = load_run(RunRef(label="e0", report_dir=str(run_dir)))
+    assert loaded.model_version == "m:3"  # falls back to eval_metadata.model_ref
+    assert loaded.comparable["f1_metrics"]["headline"] == 0.8
+    assert loaded.metrics == ("f1",)
+
+
+@pytest.mark.unit
+def test_run_ref_override_wins_over_metadata(tmp_path: Path) -> None:
+    run_dir = tmp_path / "e0"
+    _write_run(run_dir, {"f1_metrics": {"headline": 0.8}}, model_ref="m:3")
+    loaded = load_run(RunRef(label="e0", report_dir=str(run_dir), model_version="explicit"))
+    assert loaded.model_version == "explicit"
+
+
+@pytest.mark.unit
+def test_load_run_missing_report_raises(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="evaluation_report.json"):
+        load_run(RunRef(label="x", report_dir=str(tmp_path / "nope")))
+
+
+@pytest.mark.unit
+def test_metric_keys_canonical_order() -> None:
+    run = _loaded(
+        "a",
+        {"over_classification_rates": {"headline": 0.1}, "f1_metrics": {"headline": 0.8}},
+    )
+    assert metric_keys([run]) == ["f1_metrics", "over_classification_rates"]
+
+
+@pytest.mark.unit
+def test_headline_table_values() -> None:
+    a = _loaded("a", {"f1_metrics": {"headline": 0.8}})
+    b = _loaded("b", {"f1_metrics": {"headline": 0.6}})
+    table = headline_table([a, b], ["f1_metrics"])
+    assert table[0]["values"]["f1_metrics"] == 0.8
+    assert table[1]["values"]["f1_metrics"] == 0.6
+
+
+@pytest.mark.unit
+def test_compute_deltas_versus_baseline() -> None:
+    a = _loaded("a", {"f1_metrics": {"headline": 0.8}})
+    b = _loaded("b", {"f1_metrics": {"headline": 0.9}})
+    deltas = compute_deltas([a, b], ["f1_metrics"], baseline_label="a")
+    assert deltas["f1_metrics"]["a"] == pytest.approx(0.0)
+    assert deltas["f1_metrics"]["b"] == pytest.approx(0.1)
+
+
+@pytest.mark.unit
+def test_compute_deltas_unknown_baseline_raises() -> None:
+    a = _loaded("a", {"f1_metrics": {"headline": 0.8}})
+    with pytest.raises(ValueError, match="baseline run 'nope' not found"):
+        compute_deltas([a], ["f1_metrics"], baseline_label="nope")
+
+
+@pytest.mark.unit
+def test_collect_warnings_flags_mismatched_levels_and_data() -> None:
+    a = _loaded("a", {"f1_metrics": {"headline": 0.8}}, levels=("genus",), data_version="d1")
+    b = _loaded("b", {"f1_metrics": {"headline": 0.7}}, levels=("genus", "species"), data_version="d2")
+    warnings = collect_warnings([a, b])
+    assert any("taxonomic levels" in w for w in warnings)
+    assert any("data versions" in w for w in warnings)
+
+
+@pytest.mark.unit
+def test_collect_warnings_none_when_aligned() -> None:
+    a = _loaded("a", {"f1_metrics": {"headline": 0.8}}, levels=("genus",), data_version="d1")
+    b = _loaded("b", {"f1_metrics": {"headline": 0.7}}, levels=("genus",), data_version="d1")
+    assert collect_warnings([a, b]) == []
+
+
+@pytest.mark.unit
+def test_generate_report_html_is_self_contained(tmp_path: Path) -> None:
+    _write_run(tmp_path / "frozen", {"f1_metrics": {"headline": 0.8, "genus": 0.9, "species": 0.7}})
+    _write_run(tmp_path / "finetune", {"f1_metrics": {"headline": 0.85, "genus": 0.92, "species": 0.78}})
+    spec = ComparisonSpec(
+        title="CO1 E0 comparison",
+        baseline="frozen",
+        runs=(
+            RunRef(label="frozen", report_dir=str(tmp_path / "frozen")),
+            RunRef(label="finetune", report_dir=str(tmp_path / "finetune")),
+        ),
+    )
+    html = generate_report(spec)
+
+    assert "CO1 E0 comparison" in html
+    assert "Plotly.newPlot" in html
+    assert 'id="charts"' in html
+    assert "Change vs baseline" in html  # baseline set -> delta section present
+    # The only external resource is the Plotly CDN (self-contained otherwise).
+    assert "https://cdn.plot.ly" in html
+    assert html.count("https://") == 1
