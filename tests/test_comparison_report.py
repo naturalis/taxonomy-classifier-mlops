@@ -16,6 +16,10 @@ from taxonomy_classifier_mlops.reporting.comparison import (
     load_run,
     metric_keys,
 )
+from taxonomy_classifier_mlops.reporting.records import (
+    pairwise_change,
+    per_rank_known_accuracy,
+)
 
 
 def _write_run(
@@ -26,10 +30,23 @@ def _write_run(
     levels: tuple[str, ...] = ("genus", "species"),
     model_ref: str = "m:1",
     expected: str = "co1@1",
+    records: list[dict] | None = None,
 ) -> None:
     run_dir.mkdir(parents=True, exist_ok=True)
+    record_files: dict[str, str] = {}
+    if records is not None:
+        (run_dir / "model_evaluation_records.jsonl").write_text(
+            "\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8"
+        )
+        record_files = {"model": "model_evaluation_records.jsonl"}
     (run_dir / "evaluation_report.json").write_text(
-        json.dumps({"model_metrics": {}, "comparable_metrics": comparable, "record_files": {}}),
+        json.dumps(
+            {
+                "model_metrics": {},
+                "comparable_metrics": comparable,
+                "record_files": record_files,
+            }
+        ),
         encoding="utf-8",
     )
     (run_dir / "eval_metadata.json").write_text(
@@ -122,7 +139,9 @@ def test_compute_deltas_unknown_baseline_raises() -> None:
 @pytest.mark.unit
 def test_collect_warnings_flags_mismatched_levels_and_data() -> None:
     a = _loaded("a", {"f1_metrics": {"headline": 0.8}}, levels=("genus",), data_version="d1")
-    b = _loaded("b", {"f1_metrics": {"headline": 0.7}}, levels=("genus", "species"), data_version="d2")
+    b = _loaded(
+        "b", {"f1_metrics": {"headline": 0.7}}, levels=("genus", "species"), data_version="d2"
+    )
     warnings = collect_warnings([a, b])
     assert any("taxonomic levels" in w for w in warnings)
     assert any("data versions" in w for w in warnings)
@@ -138,7 +157,9 @@ def test_collect_warnings_none_when_aligned() -> None:
 @pytest.mark.unit
 def test_generate_report_html_is_self_contained(tmp_path: Path) -> None:
     _write_run(tmp_path / "frozen", {"f1_metrics": {"headline": 0.8, "genus": 0.9, "species": 0.7}})
-    _write_run(tmp_path / "finetune", {"f1_metrics": {"headline": 0.85, "genus": 0.92, "species": 0.78}})
+    _write_run(
+        tmp_path / "finetune", {"f1_metrics": {"headline": 0.85, "genus": 0.92, "species": 0.78}}
+    )
     spec = ComparisonSpec(
         title="CO1 E0 comparison",
         baseline="frozen",
@@ -156,3 +177,66 @@ def test_generate_report_html_is_self_contained(tmp_path: Path) -> None:
     # The only external resource is the Plotly CDN (self-contained otherwise).
     assert "https://cdn.plot.ly" in html
     assert html.count("https://") == 1
+
+
+@pytest.mark.unit
+def test_per_rank_known_accuracy_masks_unknowns() -> None:
+    records = {
+        "s1": {"genus": (True, True)},
+        "s2": {"genus": (True, False)},
+        "s3": {"genus": (False, False)},  # unknown truth -> excluded
+    }
+    acc = per_rank_known_accuracy(records, ["genus"])
+    assert acc["genus"]["n_known"] == 2
+    assert acc["genus"]["n_correct"] == 1
+    assert acc["genus"]["accuracy"] == pytest.approx(0.5)
+
+
+@pytest.mark.unit
+def test_pairwise_change_counts_fixed_and_regressed() -> None:
+    base = {
+        "s1": {"genus": (True, False)},
+        "s2": {"genus": (True, True)},
+        "s3": {"genus": (True, True)},
+    }
+    other = {
+        "s1": {"genus": (True, True)},  # fixed
+        "s2": {"genus": (True, False)},  # regressed
+        "s3": {"genus": (True, True)},  # both correct
+    }
+    change = pairwise_change(base, other, ["genus"])["genus"]
+    assert change["fixed"] == 1
+    assert change["regressed"] == 1
+    assert change["both_correct"] == 1
+    assert change["n_shared"] == 3
+
+
+@pytest.mark.unit
+def test_generate_report_includes_record_section(tmp_path: Path) -> None:
+    _write_run(
+        tmp_path / "a",
+        {"f1_metrics": {"headline": 0.8, "genus": 0.9}},
+        records=[
+            {"id": "s1", "levels": {"genus": {"correct": True, "known": True}}},
+            {"id": "s2", "levels": {"genus": {"correct": False, "known": True}}},
+        ],
+    )
+    _write_run(
+        tmp_path / "b",
+        {"f1_metrics": {"headline": 0.85, "genus": 0.92}},
+        records=[
+            {"id": "s1", "levels": {"genus": {"correct": True, "known": True}}},
+            {"id": "s2", "levels": {"genus": {"correct": True, "known": True}}},  # fixed
+        ],
+    )
+    spec = ComparisonSpec(
+        baseline="a",
+        runs=(
+            RunRef(label="a", report_dir=str(tmp_path / "a")),
+            RunRef(label="b", report_dir=str(tmp_path / "b")),
+        ),
+    )
+    html = generate_report(spec)
+    assert "Record-level analysis" in html
+    assert "Per-id change vs baseline" in html
+    assert html.count("https://") == 1  # still self-contained

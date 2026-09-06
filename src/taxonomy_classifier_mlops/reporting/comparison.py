@@ -18,6 +18,13 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..preprocessing import TAXONOMY_RANKS
+from .records import (
+    RECORD_FILE_DEFAULT,
+    RunRecords,
+    load_run_records,
+    pairwise_change,
+    per_rank_known_accuracy,
+)
 
 _HEADLINE = "headline"
 
@@ -83,6 +90,8 @@ class LoadedRun(BaseModel):
     model_ref: str | None
     git_commit: str | None
     created_at: str | None
+    report_dir: str = ""
+    records_file: str | None = None
 
 
 def load_run(run: RunRef) -> LoadedRun:
@@ -111,6 +120,8 @@ def load_run(run: RunRef) -> LoadedRun:
         model_ref=meta.get("model_ref"),
         git_commit=meta.get("git_commit"),
         created_at=meta.get("created_at"),
+        report_dir=str(report_dir),
+        records_file=report.get("record_files", {}).get("model"),
     )
 
 
@@ -323,6 +334,7 @@ _PAGE = """<!doctype html>
 {deltas_section}
 <h2>Per-rank comparison</h2>
 <div id="charts"></div>
+{records_section}
 <h2>Provenance</h2>
 {provenance}
 <footer>
@@ -353,6 +365,88 @@ for (const c of CHARTS) {{
 """
 
 
+def _acc_cell(entry: dict[str, float] | None) -> str:
+    if entry is None:
+        return "<td>—</td>"
+    n_correct = int(entry["n_correct"])
+    n_known = int(entry["n_known"])
+    return f'<td>{entry["accuracy"]:.3f}<br><span class="blurb">({n_correct}/{n_known})</span></td>'
+
+
+def _change_cell(entry: dict[str, int] | None) -> str:
+    if entry is None:
+        return "<td>—</td>"
+    return (
+        f'<td><span class="up">+{entry["fixed"]}</span> / '
+        f'<span class="down">−{entry["regressed"]}</span></td>'
+    )
+
+
+def _record_section_html(spec: ComparisonSpec, runs: list[LoadedRun]) -> str:
+    run_records: dict[str, RunRecords] = {}
+    for run in runs:
+        if not run.report_dir:
+            continue
+        path = Path(run.report_dir) / (run.records_file or RECORD_FILE_DEFAULT)
+        if path.exists():
+            run_records[run.label] = load_run_records(path)
+    if not run_records:
+        return ""
+
+    accuracy = {
+        label: per_rank_known_accuracy(recs, list(TAXONOMY_RANKS))
+        for label, recs in run_records.items()
+    }
+    seen: set[str] = set()
+    for acc in accuracy.values():
+        seen.update(acc)
+    if spec.ranks is not None:
+        seen &= set(spec.ranks)
+    ranks = [r for r in TAXONOMY_RANKS if r in seen]
+    if not ranks:
+        return ""
+
+    head = "".join(f"<th>{_html_escape(r)}</th>" for r in ranks)
+    acc_body = []
+    for run in runs:
+        acc = accuracy.get(run.label)
+        if acc is None:
+            continue
+        cells = "".join(_acc_cell(acc.get(r)) for r in ranks)
+        acc_body.append(f"<tr><td>{_html_escape(run.label)}</td>{cells}</tr>")
+    acc_table = (
+        "<table><thead><tr><th>Run</th>"
+        f"{head}</tr></thead><tbody>{''.join(acc_body)}</tbody></table>"
+    )
+
+    pair_html = ""
+    if spec.baseline in run_records:
+        base = run_records[spec.baseline]
+        pair_body = []
+        for run in runs:
+            if run.label == spec.baseline or run.label not in run_records:
+                continue
+            change = pairwise_change(base, run_records[run.label], ranks)
+            cells = "".join(_change_cell(change.get(r)) for r in ranks)
+            pair_body.append(f"<tr><td>{_html_escape(run.label)}</td>{cells}</tr>")
+        if pair_body:
+            pair_html = (
+                f"<h3>Per-id change vs baseline (<code>{_html_escape(spec.baseline)}</code>)</h3>"
+                '<p class="blurb">On ids known in both runs: '
+                '<span class="up">+fixed</span> (baseline wrong, this run correct) / '
+                '<span class="down">−regressed</span> (baseline correct, this run wrong).</p>'
+                "<table><thead><tr><th>Run</th>"
+                f"{head}</tr></thead><tbody>{''.join(pair_body)}</tbody></table>"
+            )
+
+    return (
+        "<h2>Record-level analysis</h2>"
+        '<p class="blurb">Known-masked accuracy per rank (correct / known), computed directly '
+        "from each run's per-record evaluation stream.</p>"
+        f"{acc_table}{pair_html}"
+    )
+
+
 def render_html(spec: ComparisonSpec, runs: list[LoadedRun]) -> str:
     """Render the full self-contained comparison page."""
     keys = metric_keys(runs)
@@ -379,6 +473,7 @@ def render_html(spec: ComparisonSpec, runs: list[LoadedRun]) -> str:
         warnings=warnings_html,
         headline=_headline_table_html(headline_table(runs, keys), keys),
         deltas_section=deltas_section,
+        records_section=_record_section_html(spec, runs),
         provenance=_provenance_html(runs),
         charts_json=json.dumps(_charts_payload(runs, keys, spec)),
     )

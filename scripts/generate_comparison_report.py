@@ -40,9 +40,7 @@ def _load_spec(path: Path) -> dict[str, Any]:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Model/data comparison report")
     parser.add_argument("--spec", required=True, help="Comparison spec (.yml or .json).")
-    parser.add_argument(
-        "--out", default="comparison_report.html", help="Output HTML path."
-    )
+    parser.add_argument("--out", default="comparison_report.html", help="Output HTML path.")
     return parser
 
 
