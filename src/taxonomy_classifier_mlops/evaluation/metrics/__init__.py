@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from typing import Protocol
 
 
@@ -14,6 +15,16 @@ class Metric(Protocol):
     ) -> None: ...
 
     def result(self) -> dict[str, float | int]: ...
+
+    def comparable(self, result: Mapping[str, float | int]) -> dict[str, float]:
+        """Project ``result()`` into comparable series for cross-run charts.
+
+        Returns a flat mapping: an optional ``"headline"`` scalar (the number used to rank runs)
+        and per-rank values keyed by rank name (``kingdom`` .. ``species``). The default opts a
+        metric out of bar-chart comparison (for metrics that do not reduce to scalars, such as a
+        reliability curve); such metrics are surfaced via record-level overlays instead.
+        """
+        return {}
 
 
 from .biological_consistency import BiologicalConsistencyMetric  # noqa: E402

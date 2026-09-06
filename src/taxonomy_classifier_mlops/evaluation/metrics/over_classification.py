@@ -1,5 +1,6 @@
 """Over-classification rate tracking."""
 
+from collections.abc import Mapping
 from numbers import Number
 
 from . import Metric
@@ -40,6 +41,13 @@ class OverClassificationMetric(Metric):
             )
             for level in self._taxonomic_levels
         }
+
+    def comparable(self, result: Mapping[str, float | int]) -> dict[str, float]:
+        rates = {level: float(rate) for level, rate in result.items()}
+        out: dict[str, float] = dict(rates)
+        if rates:
+            out["headline"] = sum(rates.values()) / len(rates)
+        return out
 
 
 register_metric("over_classification")(lambda ctx: OverClassificationMetric(ctx.taxonomic_levels))

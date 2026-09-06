@@ -92,6 +92,45 @@ def test_run_evaluation_accepts_predictions_folder(tmp_path: Path) -> None:
 
 
 @pytest.mark.integration
+def test_run_evaluation_writes_comparable_metrics_and_metadata(tmp_path: Path) -> None:
+    predictions = tmp_path / "predictions.jsonl"
+    _write_jsonl(
+        predictions,
+        [
+            {"id": "s1", "taxonomy": {"genus": "Aedes"}, "source": "h3-omni:4"},
+            {"id": "s2", "taxonomy": {"genus": "Culex"}, "source": "h3-omni:4"},
+        ],
+    )
+    expected_labels = tmp_path / "expected_labels.jsonl"
+    _write_jsonl(
+        expected_labels,
+        [
+            {"id": "s1", "taxonomy": {"genus": "Aedes"}},
+            {"id": "s2", "taxonomy": {"genus": "Anopheles"}},
+        ],
+    )
+
+    report_dir = tmp_path / "report"
+    run_evaluation(
+        predictions=predictions,
+        expected_labels=expected_labels,
+        params=EvaluationParams(metrics=("f1", "confidence_binning"), taxonomic_levels=("genus",)),
+        report_dir=report_dir,
+    )
+
+    report = json.loads((report_dir / "evaluation_report.json").read_text())
+    assert "comparable_metrics" in report
+    assert "headline" in report["comparable_metrics"]["f1_metrics"]  # f1 exposes a headline
+    assert report["comparable_metrics"]["confidence_binning_metrics"] == {}  # opts out
+
+    meta = json.loads((report_dir / "eval_metadata.json").read_text())
+    assert meta["model_ref"] == "h3-omni:4"
+    assert meta["expected_labels_ref"] == "expected_labels.jsonl"
+    assert meta["metrics"] == ["f1", "confidence_binning"]
+    assert meta["n_expected"] == 2
+
+
+@pytest.mark.integration
 def test_run_evaluation_missing_expected_labels_raises(tmp_path: Path) -> None:
     predictions = tmp_path / "predictions.jsonl"
     _write_jsonl(predictions, [{"id": "s1", "taxonomy": {"genus": "Aedes"}}])

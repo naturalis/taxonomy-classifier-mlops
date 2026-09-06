@@ -1,5 +1,7 @@
 import json
 import logging
+import os
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -98,7 +100,7 @@ def _evaluate_stream(
     cleaner: Any,
     metrics: list[Metric],
     records_path: Path | None = None,
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], dict[str, dict[str, float]]]:
     matched_any = False
     is_tsv = predictions_path.suffix.lower() == ".tsv"
     records_handle = open(records_path, "w", encoding="utf-8") if records_path else None
@@ -159,7 +161,66 @@ def _evaluate_stream(
     if not matched_any:
         raise ValueError(f"No prediction IDs in {predictions_path.name} matched the ground truth.")
 
-    return {m.name: m.result() for m in metrics}
+    # Return both the full result dicts and each metric's comparable projection (headline +
+    # per-rank series), so the report carries a schema-stable view for cross-run comparison.
+    raw: dict[str, Any] = {}
+    comparable: dict[str, dict[str, float]] = {}
+    for metric in metrics:
+        res = metric.result()
+        raw[metric.name] = res
+        comparable[metric.name] = metric.comparable(res)
+    return raw, comparable
+
+
+def _peek_model_ref(predictions_path: Path) -> str | None:
+    """Return the ``source`` of the first prediction record (the model ref), or None.
+
+    TSV prediction streams carry no provenance, and a malformed first line is treated as absent
+    rather than fatal, since this is best-effort metadata.
+    """
+    if predictions_path.suffix.lower() == ".tsv":
+        return None
+    with open(predictions_path, "r", encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                try:
+                    return TaxonomyRecord.model_validate_json(line).source
+                except ValueError:
+                    return None
+    return None
+
+
+def _write_eval_metadata(
+    metadata_dir: Path,
+    *,
+    predictions: Path,
+    expected_labels: Path,
+    params: EvaluationParams,
+    n_expected: int,
+) -> None:
+    """Write ``eval_metadata.json`` so each run self-describes for cross-run comparison.
+
+    ``git_commit`` is best-effort from the CI environment (empty in a local run); ``model_ref``
+    is read from the first prediction record's provenance.
+    """
+    git_commit = (
+        os.environ.get("GIT_COMMIT")
+        or os.environ.get("GITHUB_SHA")
+        or os.environ.get("BUILD_SOURCEVERSION")
+    )
+    metadata = {
+        "predictions_ref": predictions.name,
+        "expected_labels_ref": expected_labels.name,
+        "model_ref": _peek_model_ref(predictions),
+        "metrics": list(params.metrics),
+        "taxonomic_levels": list(params.taxonomic_levels),
+        "n_expected": n_expected,
+        "git_commit": git_commit,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    (metadata_dir / "eval_metadata.json").write_text(
+        json.dumps(metadata, indent=2), encoding="utf-8"
+    )
 
 
 def run_evaluation(
@@ -232,7 +293,7 @@ def run_evaluation(
     model_records_path = records_dir / "model_evaluation_records.jsonl"
 
     logger.info("Evaluating model predictions...")
-    model_metrics = _evaluate_stream(
+    model_metrics, comparable_metrics = _evaluate_stream(
         predictions,
         truth_dict,
         taxonomic_levels,
@@ -244,10 +305,19 @@ def run_evaluation(
     logger.info("Aggregating metrics...")
     final_report = {
         "model_metrics": model_metrics,
+        "comparable_metrics": comparable_metrics,
         "record_files": {"model": model_records_path.name},
     }
 
     with open(report_path, "w", encoding="utf-8") as f:
         json.dump(final_report, f, indent=4)
+
+    _write_eval_metadata(
+        records_dir,
+        predictions=predictions,
+        expected_labels=expected_labels,
+        params=params,
+        n_expected=len(truth_dict),
+    )
 
     logger.info(f"Evaluation complete! Report saved to {report_path}")
