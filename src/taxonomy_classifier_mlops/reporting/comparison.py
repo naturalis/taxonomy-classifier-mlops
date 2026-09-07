@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..preprocessing import TAXONOMY_RANKS
 from .records import (
@@ -53,14 +53,25 @@ _METRIC_ORDER = tuple(_METRIC_LABELS)
 
 
 class RunRef(BaseModel):
-    """One run to include in the comparison."""
+    """One run to include in the comparison.
+
+    A run is sourced either locally (``report_dir``) or from Azure ML (``aml_job``, resolved to a
+    local folder by :mod:`.aml_source` before rendering) — exactly one of the two.
+    """
 
     model_config = ConfigDict(frozen=True)
 
     label: str = Field(description="Short unique name shown in the report.")
-    report_dir: str = Field(description="Folder holding evaluation_report.json [+ eval_metadata].")
+    report_dir: str = Field(default="", description="Local folder with evaluation_report.json.")
+    aml_job: str | None = Field(default=None, description="Azure ML job whose report to download.")
     model_version: str | None = Field(default=None, description="Override; else eval_metadata.")
     data_version: str | None = Field(default=None, description="Override; else eval_metadata.")
+
+    @model_validator(mode="after")
+    def _exactly_one_source(self) -> "RunRef":
+        if bool(self.report_dir) == bool(self.aml_job):
+            raise ValueError(f"run '{self.label}' needs exactly one of report_dir or aml_job")
+        return self
 
 
 class ComparisonSpec(BaseModel):
@@ -100,6 +111,8 @@ def load_run(run: RunRef) -> LoadedRun:
     A missing report is a hard error (an invalid input), consistent with the evaluation stage's
     fail-loud policy.
     """
+    if not run.report_dir:
+        raise ValueError(f"run '{run.label}' has no local report_dir; materialize AML runs first")
     report_dir = Path(run.report_dir)
     report_path = report_dir / "evaluation_report.json"
     if not report_path.exists():

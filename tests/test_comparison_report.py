@@ -7,7 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from taxonomy_classifier_mlops.reporting import ComparisonSpec, RunRef, generate_report
+from taxonomy_classifier_mlops.reporting import (
+    ComparisonSpec,
+    RunRef,
+    generate_report,
+    materialize_runs,
+)
 from taxonomy_classifier_mlops.reporting.comparison import (
     LoadedRun,
     collect_warnings,
@@ -240,3 +245,38 @@ def test_generate_report_includes_record_section(tmp_path: Path) -> None:
     assert "Record-level analysis" in html
     assert "Per-id change vs baseline" in html
     assert html.count("https://") == 1  # still self-contained
+
+
+@pytest.mark.unit
+def test_run_ref_requires_a_source() -> None:
+    with pytest.raises(ValueError, match="exactly one of report_dir or aml_job"):
+        RunRef(label="x")
+
+
+@pytest.mark.unit
+def test_run_ref_rejects_both_sources() -> None:
+    with pytest.raises(ValueError, match="exactly one of report_dir or aml_job"):
+        RunRef(label="x", report_dir="runs/x", aml_job="job-1")
+
+
+@pytest.mark.unit
+def test_materialize_runs_downloads_and_rewrites(tmp_path: Path) -> None:
+    # A "remote" fixture the fake downloader copies in under a nested output folder, exercising
+    # the evaluation_report.json search.
+    remote = tmp_path / "remote"
+    _write_run(remote, {"f1_metrics": {"headline": 0.8, "genus": 0.9}})
+
+    def fake_downloader(job_name: str, dest: Path) -> None:
+        target = dest / "named-outputs" / "report"
+        target.mkdir(parents=True)
+        for src in remote.iterdir():
+            (target / src.name).write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+
+    spec = ComparisonSpec(runs=(RunRef(label="a", aml_job="job-123"),))
+    resolved = materialize_runs(spec, tmp_path / "work", fake_downloader)
+
+    run = resolved.runs[0]
+    assert run.aml_job is None
+    assert run.report_dir.endswith("report")
+    # The resolved spec renders end-to-end from the downloaded artifacts.
+    assert "Headline metrics" in generate_report(resolved)
