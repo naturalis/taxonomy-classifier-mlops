@@ -19,8 +19,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..preprocessing import TAXONOMY_RANKS
 from .records import (
+    CALIBRATION_EDGES,
     RECORD_FILE_DEFAULT,
     RunRecords,
+    calibration_curve,
     load_run_records,
     pairwise_change,
     per_rank_known_accuracy,
@@ -378,6 +380,31 @@ for (const c of CHARTS) {{
 """
 
 
+_CAL_SCRIPT = """
+<script>
+const CAL = __CAL_JSON__;
+const box = document.getElementById("cal-charts");
+for (const c of CAL) {
+  const label = document.createElement("p");
+  label.className = "blurb";
+  label.textContent = c.rank;
+  box.appendChild(label);
+  const div = document.createElement("div");
+  div.className = "chart";
+  box.appendChild(div);
+  const traces = c.traces.map(t => ({
+    type: "scatter", mode: "lines+markers", name: t.name, x: c.x, y: t.y
+  }));
+  traces.push({ type: "scatter", mode: "lines", name: "ideal", x: [0, 1], y: [0, 1],
+    line: { dash: "dot", color: "#999" } });
+  Plotly.newPlot(div, traces, { height: 340, margin: { t: 10 },
+    xaxis: { title: "confidence", range: [0, 1] },
+    yaxis: { title: "accuracy", range: [0, 1] } }, { displayModeBar: false });
+}
+</script>
+"""
+
+
 def _acc_cell(entry: dict[str, float] | None) -> str:
     if entry is None:
         return "<td>—</td>"
@@ -452,11 +479,44 @@ def _record_section_html(spec: ComparisonSpec, runs: list[LoadedRun]) -> str:
                 f"{head}</tr></thead><tbody>{''.join(pair_body)}</tbody></table>"
             )
 
+    cal_html = _calibration_html(runs, run_records, ranks)
     return (
         "<h2>Record-level analysis</h2>"
         '<p class="blurb">Known-masked accuracy per rank (correct / known), computed directly '
         "from each run's per-record evaluation stream.</p>"
-        f"{acc_table}{pair_html}"
+        f"{acc_table}{pair_html}{cal_html}"
+    )
+
+
+def _calibration_html(
+    runs: list[LoadedRun], run_records: dict[str, RunRecords], ranks: list[str]
+) -> str:
+    """Reliability-diagram overlays per rank (one trace per run); empty when no confidences."""
+    mids = [
+        (CALIBRATION_EDGES[i] + CALIBRATION_EDGES[i + 1]) / 2
+        for i in range(len(CALIBRATION_EDGES) - 1)
+    ]
+    charts: list[dict] = []
+    for rank in ranks:
+        curves = {
+            label: calibration_curve(recs, rank, CALIBRATION_EDGES)
+            for label, recs in run_records.items()
+        }
+        if not any(any(b["n"] for b in curve) for curve in curves.values()):
+            continue
+        traces = [
+            {"name": run.label, "y": [b["accuracy"] for b in curves[run.label]]}
+            for run in runs
+            if run.label in curves
+        ]
+        charts.append({"rank": rank, "x": mids, "traces": traces})
+    if not charts:
+        return ""
+    return (
+        "<h3>Confidence calibration</h3>"
+        '<p class="blurb">Accuracy vs predicted confidence per rank (known predictions). A '
+        "well-calibrated run tracks the dotted diagonal.</p>"
+        '<div id="cal-charts"></div>' + _CAL_SCRIPT.replace("__CAL_JSON__", json.dumps(charts))
     )
 
 

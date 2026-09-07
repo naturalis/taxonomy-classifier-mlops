@@ -22,6 +22,9 @@ from taxonomy_classifier_mlops.reporting.comparison import (
     metric_keys,
 )
 from taxonomy_classifier_mlops.reporting.records import (
+    CALIBRATION_EDGES,
+    Cell,
+    calibration_curve,
     pairwise_change,
     per_rank_known_accuracy,
 )
@@ -187,9 +190,9 @@ def test_generate_report_html_is_self_contained(tmp_path: Path) -> None:
 @pytest.mark.unit
 def test_per_rank_known_accuracy_masks_unknowns() -> None:
     records = {
-        "s1": {"genus": (True, True)},
-        "s2": {"genus": (True, False)},
-        "s3": {"genus": (False, False)},  # unknown truth -> excluded
+        "s1": {"genus": Cell(True, True, None)},
+        "s2": {"genus": Cell(True, False, None)},
+        "s3": {"genus": Cell(False, False, None)},  # unknown truth -> excluded
     }
     acc = per_rank_known_accuracy(records, ["genus"])
     assert acc["genus"]["n_known"] == 2
@@ -200,14 +203,14 @@ def test_per_rank_known_accuracy_masks_unknowns() -> None:
 @pytest.mark.unit
 def test_pairwise_change_counts_fixed_and_regressed() -> None:
     base = {
-        "s1": {"genus": (True, False)},
-        "s2": {"genus": (True, True)},
-        "s3": {"genus": (True, True)},
+        "s1": {"genus": Cell(True, False, None)},
+        "s2": {"genus": Cell(True, True, None)},
+        "s3": {"genus": Cell(True, True, None)},
     }
     other = {
-        "s1": {"genus": (True, True)},  # fixed
-        "s2": {"genus": (True, False)},  # regressed
-        "s3": {"genus": (True, True)},  # both correct
+        "s1": {"genus": Cell(True, True, None)},  # fixed
+        "s2": {"genus": Cell(True, False, None)},  # regressed
+        "s3": {"genus": Cell(True, True, None)},  # both correct
     }
     change = pairwise_change(base, other, ["genus"])["genus"]
     assert change["fixed"] == 1
@@ -244,6 +247,40 @@ def test_generate_report_includes_record_section(tmp_path: Path) -> None:
     html = generate_report(spec)
     assert "Record-level analysis" in html
     assert "Per-id change vs baseline" in html
+    assert "Confidence calibration" not in html  # no per-record confidence -> no calibration
+    assert html.count("https://") == 1  # still self-contained
+
+
+@pytest.mark.unit
+def test_calibration_curve_bins_accuracy_by_confidence() -> None:
+    records = {
+        "s1": {"genus": Cell(True, True, 0.95)},
+        "s2": {"genus": Cell(True, False, 0.92)},
+        "s3": {"genus": Cell(True, True, 0.15)},
+        "s4": {"genus": Cell(False, True, 0.99)},  # unknown -> excluded
+    }
+    bins = calibration_curve(records, "genus", CALIBRATION_EDGES)
+    assert bins[-1]["n"] == 2  # [0.9, 1.0]: s1, s2
+    assert bins[-1]["accuracy"] == pytest.approx(0.5)
+    assert bins[1]["n"] == 1  # [0.1, 0.2): s3
+    assert bins[1]["accuracy"] == pytest.approx(1.0)
+    assert bins[5]["accuracy"] is None  # empty bin
+
+
+@pytest.mark.unit
+def test_generate_report_includes_calibration_with_confidence(tmp_path: Path) -> None:
+    _write_run(
+        tmp_path / "a",
+        {"f1_metrics": {"headline": 0.8, "genus": 0.9}},
+        records=[
+            {"id": "s1", "levels": {"genus": {"correct": True, "known": True, "confidence": 0.95}}},
+            {"id": "s2", "levels": {"genus": {"correct": False, "known": True, "confidence": 0.4}}},
+        ],
+    )
+    spec = ComparisonSpec(runs=(RunRef(label="a", report_dir=str(tmp_path / "a")),))
+    html = generate_report(spec)
+    assert "Confidence calibration" in html
+    assert "cal-charts" in html
     assert html.count("https://") == 1  # still self-contained
 
 
