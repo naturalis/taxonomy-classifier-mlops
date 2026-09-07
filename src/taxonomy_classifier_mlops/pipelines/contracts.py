@@ -318,6 +318,11 @@ class GroundTruthParams(BaseModel):
     taxonomy_cleaning: str = Field(
         default="default_v1", description="Named taxonomy-cleaning strategy."
     )
+    include_kingdoms: tuple[str, ...] | None = Field(
+        default=None,
+        description="If set, keep only records whose kingdom is in this set "
+        "(case-insensitive). None keeps all kingdoms.",
+    )
     rare_collapse_ref: str | None = Field(
         default=None,
         description="Training rare-collapse artifact to reuse so labels match the training "

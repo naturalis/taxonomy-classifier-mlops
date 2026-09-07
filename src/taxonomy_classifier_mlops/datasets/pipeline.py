@@ -783,6 +783,8 @@ def run_ground_truth_dataset(
     table_path = output_dir / f"ground_truth_labels.{suffix}"
     header = ["id", *TAXONOMY_RANKS, "sequence_hash", "matched"]
 
+    include_kingdoms = {k.strip().lower() for k in (params.include_kingdoms or ()) if k.strip()}
+
     total = 0
     matched = 0
     unmatched_samples: list[str] = []
@@ -794,13 +796,20 @@ def run_ground_truth_dataset(
     conflicting_keys: set[str] = set()
     with CuratedTableWriter(header, table_path, params.output_format) as writer:
         for row in iter_tabular_rows(_resolve_tabular_input(Path(ground_truth))):
-            total += 1
             low = normalize_tabular_row(row)
+            ordered = [(low.get(rank) or "").strip() for rank in TAXONOMY_RANKS]
+            cleaned_tax = dict(zip(TAXONOMY_RANKS, cleaner.cascade(ordered)))
+            if (
+                include_kingdoms
+                and (cleaned_tax.get("kingdom") or "").strip().lower() not in include_kingdoms
+            ):
+                continue
+
+            total += 1
             raw_id = (low.get("id") or "").strip()
             gt_id = parse_record_id(raw_id) if raw_id else raw_id
             sequence = (low.get("sequence") or "").strip()
-            ordered = [(low.get(rank) or "").strip() for rank in TAXONOMY_RANKS]
-            collapsed = rare_collapse.apply(dict(zip(TAXONOMY_RANKS, cleaner.cascade(ordered))))
+            collapsed = rare_collapse.apply(cleaned_tax)
             ranks_out = [collapsed.get(rank, "") for rank in TAXONOMY_RANKS]
             sequence_hash = (
                 compute_sequence_hash(sequence)[:_SIDECAR_HASH_CHARS] if sequence else ""
@@ -825,6 +834,7 @@ def run_ground_truth_dataset(
     report: dict[str, object] = {
         "mode": "ground_truth",
         "match_by": params.match_by,
+        "include_kingdoms": list(params.include_kingdoms or []),
         "total_ground_truth": total,
         "matched": matched,
         "unmatched": total - matched,

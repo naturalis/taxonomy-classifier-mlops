@@ -151,6 +151,9 @@ def build_ground_truth_params(args: argparse.Namespace) -> GroundTruthParams:
         match_by=args.match_by,
         coverage_threshold=args.coverage_threshold,
         taxonomy_cleaning=args.taxonomy_cleaning,
+        include_kingdoms=(
+            tuple(k.strip() for k in (args.include_kingdoms or "").split(",") if k.strip()) or None
+        ),
         rare_collapse_ref=args.rare_collapse_ref,
         output_format=args.output_format,
     )
