@@ -1,0 +1,173 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: h3-co1-e0-finetune_sub1M_512_animalia
+display_name: h3-co1-e0-finetune_sub1M_512-genus_animalia
+description: >-
+  E0 fine-tune encoder baseline on subsampled CO1 data up to genus level.
+settings:
+  default_compute: azureml:gpu-NC24ADS-a100-lowpri
+  force_rerun: false
+jobs:
+  dataset:
+    type: command
+    component: ../components/dataset/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      raw:
+        type: uri_folder
+        path: azureml://datastores/projectdata/paths/BOLD/20260327/COI-5P
+        mode: ro_mount
+      reference_db:
+        type: uri_file
+        path: azureml://datastores/projectdata/paths/BOLD/20260327/BOLD_Public.27-Mar-2026.fasta.nal
+        mode: ro_mount
+      marker: CO1
+      refdb_source: BOLD
+      refdb_snapshot: "2026-03-27"
+      filter_marker: true
+      include_kingdoms: "animalia"
+      min_length: 200
+      max_ambiguous_fraction: 0.05
+      dedup: true
+      conflict_policy: drop
+      stratify: true
+      stratify_rank: family
+      min_stratum_size: 2
+      subsample: true
+      subsample_target: 1000000
+      subsample_min_per_family: 10
+      subsample_max_per_family: 50000
+      rare_collapse: false
+      output_format: tsv
+      write_jsonl: false
+      max_records: 1500000
+    outputs:
+      curated:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub1M_512_animalia/dataset/curated
+      splits:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub1M_512_animalia/dataset/splits
+      curated_table:
+        type: uri_file
+        name: h3-co1-finetune-curated-table
+        mode: rw_mount
+      train_ids:
+        type: uri_file
+        name: h3-co1-finetune-train-ids
+        mode: rw_mount
+      val_ids:
+        type: uri_file
+        name: h3-co1-finetune-val-ids
+        mode: rw_mount
+  dataset_test_sequences:
+    type: command
+    component: ../components/dataset/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      raw:
+        type: uri_file
+        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/CO1/20250522/CO1_2025-05-22.fasta
+        mode: ro_mount
+      reference_db:
+        type: uri_file
+        path: azureml://datastores/projectdata/paths/BOLD/20260327/BOLD_Public.27-Mar-2026.fasta.nal
+        mode: ro_mount
+      marker: CO1
+      refdb_source: BOLD
+      refdb_snapshot: "2026-03-27"
+      filter_marker: true
+      min_length: 1
+      max_ambiguous_fraction: 0.05
+      dedup: true
+      conflict_policy: drop
+      stratify: false
+      subsample: false
+      rare_collapse: false
+      output_format: tsv
+      taxonomy_cleaning: default_v1
+    outputs:
+      curated:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub1M_512_animalia/dataset_test_sequences/curated
+      splits:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub1M_512_animalia/dataset_test_sequences/splits
+      curated_table:
+        type: uri_file
+        name: h3-co1-finetune-test-sequences-curated-table
+        mode: rw_mount
+  dataset_ground_truth:
+    type: command
+    component: ../components/dataset/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      mode: ground_truth
+      raw:
+        type: uri_file
+        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/CO1/20250522/CO1_2025-05-22_vs_curated_BOLD_2026-03-27_lca_result.tsv
+        mode: ro_mount
+      include_kingdoms: "animalia"
+      reference_dataset: ${{parent.jobs.dataset_test_sequences.outputs.curated_table}}
+      rare_collapse_ref: ${{parent.jobs.dataset.outputs.preprocessing_config}}
+      match_by: id
+      coverage_threshold: 1.0
+      output_format: tsv
+      write_jsonl: true
+    outputs:
+      output:
+        type: uri_folder
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub1M_512_animalia/dataset_ground_truth/output
+  training:
+    type: command
+    component: ../components/training/component.yml
+    inputs:
+      data: ${{parent.jobs.dataset.outputs.curated_table}}
+      train_ids: ${{parent.jobs.dataset.outputs.train_ids}}
+      val_ids: ${{parent.jobs.dataset.outputs.val_ids}}
+      preprocessing_config: ${{parent.jobs.dataset.outputs.preprocessing_config}}
+      model_name: zehui127/Omni-DNA-60M
+      encoder_mode: finetune
+      taxonomic_levels: "kingdom,phylum,class,order,family,genus"
+      epochs: 10
+      batch_size: 32
+      learning_rate: 0.00005
+      max_seq_length: 512
+      mixed_precision: fp16
+      num_workers: 0
+    outputs:
+      model_output:
+        type: custom_model
+        name: h3-co1-finetune-omnidna60-512-genus
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub1M_512_animalia/training/model_output
+  inference:
+    type: command
+    component: ../components/inference/component.yml
+    inputs:
+      model: ${{parent.jobs.training.outputs.model_output}}
+      data: ${{parent.jobs.dataset_test_sequences.outputs.curated_table}}
+      max_seq_length: 512
+      batch_size: 32
+      output_format: jsonl
+    outputs:
+      predictions:
+        type: uri_folder
+        name: h3-co1-finetune-predictions-omnidna60-512-genus
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub1M_512_animalia/inference/predictions
+  evaluation:
+    type: command
+    component: ../components/evaluation/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      predictions: ${{parent.jobs.inference.outputs.predictions}}
+      expected_labels: ${{parent.jobs.dataset_ground_truth.outputs.output}}
+      taxonomic_levels: "kingdom,phylum,class,order,family,genus"
+    outputs:
+      report:
+        type: uri_folder
+        name: h3-co1-finetune-evaluation-report-omnidna60-512-genus
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub1M_512_animalia/evaluation/report
