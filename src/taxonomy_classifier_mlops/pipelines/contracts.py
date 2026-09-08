@@ -86,6 +86,11 @@ class DatasetParams(BaseModel):
         description="If set, keep only records whose kingdom is in this set "
         "(case-insensitive). None keeps all kingdoms.",
     )
+    include_phyla: tuple[str, ...] | None = Field(
+        default=None,
+        description="If set, keep only records whose phylum is in this set "
+        "(case-insensitive). None keeps all phyla.",
+    )
     taxonomy_cleaning: str = Field(
         default="default_v1",
         description="Named taxonomy-cleaning strategy (see preprocessing.taxonomy registry).",
