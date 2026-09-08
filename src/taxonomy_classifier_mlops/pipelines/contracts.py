@@ -323,6 +323,11 @@ class GroundTruthParams(BaseModel):
         description="If set, keep only records whose kingdom is in this set "
         "(case-insensitive). None keeps all kingdoms.",
     )
+    include_phyla: tuple[str, ...] | None = Field(
+        default=None,
+        description="If set, keep only records whose phylum is in this set "
+        "(case-insensitive). None keeps all phyla.",
+    )
     rare_collapse_ref: str | None = Field(
         default=None,
         description="Training rare-collapse artifact to reuse so labels match the training "

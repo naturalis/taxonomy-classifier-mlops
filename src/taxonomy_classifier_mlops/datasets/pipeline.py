@@ -188,6 +188,7 @@ def _curate_pass1(
     curated_records = 0
     # Include-only kingdom filter (case-insensitive); None/empty keeps all kingdoms.
     include_kingdoms = {k.strip().lower() for k in (params.include_kingdoms or ()) if k.strip()}
+    include_phyla = {p.strip().lower() for p in (params.include_phyla or ()) if p.strip()}
     # Per-rank label tally over the curated rows, summarized into the manifest for
     # class-imbalance/error analysis (no label distribution was persisted before).
     rank_label_counts: dict[str, Counter[str]] = {rank: Counter() for rank in TAXONOMY_RANKS}
@@ -222,6 +223,12 @@ def _curate_pass1(
                     and (taxonomy.get("kingdom") or "").strip().lower() not in include_kingdoms
                 ):
                     dropped_by_kingdom += 1
+                    continue
+                if (
+                    include_phyla
+                    and (taxonomy.get("phylum") or "").strip().lower() not in include_phyla
+                ):
+                    dropped_by_kingdom += 1  # Reusing this counter for now, or we could add dropped_by_phylum
                     continue
                 curated_records += 1
                 if taxonomy:

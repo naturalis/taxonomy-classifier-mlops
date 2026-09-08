@@ -47,6 +47,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Comma-separated kingdoms to keep (case-insensitive); omit to keep all.",
     )
+    parser.add_argument(
+        "--include-phyla",
+        default=None,
+        help="Comma-separated phyla to keep (case-insensitive); omit to keep all.",
+    )
     parser.add_argument("--taxonomy-cleaning", default="default_v1")
     parser.add_argument("--train-fraction", type=float, default=0.8)
     parser.add_argument("--val-fraction", type=float, default=0.1)
@@ -104,6 +109,9 @@ def build_params(args: argparse.Namespace) -> DatasetParams:
         filter_marker=args.filter_marker,
         include_kingdoms=(
             tuple(k.strip() for k in (args.include_kingdoms or "").split(",") if k.strip()) or None
+        ),
+        include_phyla=(
+            tuple(p.strip() for p in (args.include_phyla or "").split(",") if p.strip()) or None
         ),
         taxonomy_cleaning=args.taxonomy_cleaning,
         train_fraction=args.train_fraction,
