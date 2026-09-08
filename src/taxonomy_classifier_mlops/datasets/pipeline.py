@@ -385,17 +385,30 @@ def _emit_curated_table(
     rank_count = len(TAXONOMY_RANKS)
     suffix = "parquet" if params.output_format == "parquet" else "tsv"
     curated_table_path = curated_dir / f"curated_taxonomy.{suffix}"
-    with CuratedTableWriter(header, curated_table_path, params.output_format) as writer:
-        with temp_path.open("r", encoding="utf-8") as temp_handle:
-            for line in temp_handle:
-                cells = line.rstrip("\n").split("\t", rank_count + 1)
-                row_id = cells[0]
-                ranks = cells[1 : 1 + rank_count]
-                sequence = cells[1 + rank_count]
-                if params.rare_collapse:
-                    collapsed = rare_collapse.apply(dict(zip(TAXONOMY_RANKS, ranks)))
-                    ranks = [collapsed.get(rank, "") for rank in TAXONOMY_RANKS]
-                writer.write_row([row_id, *ranks, sequence])
+    
+    fasta_handle = None
+    if params.write_fasta:
+        fasta_handle = (curated_dir / "curated_sequences.fasta").open("w", encoding="utf-8")
+        
+    try:
+        with CuratedTableWriter(header, curated_table_path, params.output_format) as writer:
+            with temp_path.open("r", encoding="utf-8") as temp_handle:
+                for line in temp_handle:
+                    cells = line.rstrip("\n").split("\t", rank_count + 1)
+                    row_id = cells[0]
+                    ranks = cells[1 : 1 + rank_count]
+                    sequence = cells[1 + rank_count]
+                    if params.rare_collapse:
+                        collapsed = rare_collapse.apply(dict(zip(TAXONOMY_RANKS, ranks)))
+                        ranks = [collapsed.get(rank, "") for rank in TAXONOMY_RANKS]
+                    writer.write_row([row_id, *ranks, sequence])
+                    if fasta_handle is not None:
+                        tax_str = ";".join(f"{k}={v}" for k, v in zip(TAXONOMY_RANKS, ranks) if v)
+                        fasta_handle.write(f">{row_id} {tax_str}\n{sequence}\n")
+    finally:
+        if fasta_handle is not None:
+            fasta_handle.close()
+            
     return curated_table_path
 
 
@@ -471,6 +484,7 @@ def _build_manifest(
         "rare_collapse_counts": split.rare_collapse_counts,
         "output_format": params.output_format,
         "write_jsonl": params.write_jsonl,
+        "write_fasta": params.write_fasta,
         "max_records": params.max_records,
         "elapsed_seconds": round(elapsed, 2),
         "records_per_second": round(pass1.input_records / elapsed) if pass1.input_records else 0,

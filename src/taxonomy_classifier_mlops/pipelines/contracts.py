@@ -165,6 +165,10 @@ class DatasetParams(BaseModel):
         default=True,
         description="Emit curated.jsonl. Disable to skip the large per-record dump at scale.",
     )
+    write_fasta: bool = Field(
+        default=False,
+        description="Emit curated_sequences.fasta alongside the tabular outputs.",
+    )
     max_records: int = Field(
         default=0,
         ge=0,

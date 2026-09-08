@@ -72,6 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--rare-min-species", type=int, default=10)
     parser.add_argument("--output-format", choices=("tsv", "parquet"), default="tsv")
     parser.add_argument("--write-jsonl", type=_str2bool, default=True)
+    parser.add_argument("--write-fasta", type=_str2bool, default=False)
     parser.add_argument("--max-records", type=int, default=0)
     parser.add_argument("--curated", default=None)
     parser.add_argument("--splits", default=None)
@@ -131,6 +132,7 @@ def build_params(args: argparse.Namespace) -> DatasetParams:
         rare_min_species=args.rare_min_species,
         output_format=args.output_format,
         write_jsonl=args.write_jsonl,
+        write_fasta=args.write_fasta,
         max_records=args.max_records,
     )
 
