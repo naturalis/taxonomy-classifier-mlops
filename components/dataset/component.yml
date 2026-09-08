@@ -57,6 +57,9 @@ inputs:
   include_kingdoms:
     type: string
     optional: true
+  include_phyla:
+    type: string
+    optional: true
   taxonomy_cleaning:
     type: string
     default: default_v1
@@ -164,6 +167,7 @@ command: >-
   --max-ambiguous-fraction ${{inputs.max_ambiguous_fraction}}
   --min-length ${{inputs.min_length}}
   --filter-marker ${{inputs.filter_marker}}
+  $[[--include-phyla ${{inputs.include_phyla}}]]
   $[[--include-kingdoms ${{inputs.include_kingdoms}}]]
   --taxonomy-cleaning ${{inputs.taxonomy_cleaning}}
   --train-fraction ${{inputs.train_fraction}}
