@@ -89,7 +89,15 @@ def test_collapse_duplicates_lca_policy_keeps_common_ancestor() -> None:
     assert conflicts == 1
     assert len(groups) == 1
     # Agreement kept through genus; the divergent species rank is blanked.
-    assert groups[0].taxonomy == ("Animalia", "Arthropoda", "Insecta", "Diptera", "Culicidae", "Aedes", "")
+    assert groups[0].taxonomy == (
+        "Animalia",
+        "Arthropoda",
+        "Insecta",
+        "Diptera",
+        "Culicidae",
+        "Aedes",
+        "",
+    )
 
 
 # -- split_hash_groups: disjointness, completeness, determinism -----------------
@@ -102,9 +110,7 @@ def _groups(n: int) -> list[HashGroup]:
 @pytest.mark.unit
 def test_split_hash_groups_disjoint_and_complete() -> None:
     groups = _groups(10)
-    train, val, test = split_hash_groups(
-        groups, train_fraction=0.8, val_fraction=0.1, seed=42
-    )
+    train, val, test = split_hash_groups(groups, train_fraction=0.8, val_fraction=0.1, seed=42)
 
     all_ids = [g.representative_id for g in groups]
     assert set(train) | set(val) | set(test) == set(all_ids)  # complete
@@ -116,9 +122,7 @@ def test_split_hash_groups_disjoint_and_complete() -> None:
 
 @pytest.mark.unit
 def test_split_hash_groups_fraction_cardinality() -> None:
-    train, val, test = split_hash_groups(
-        _groups(10), train_fraction=0.8, val_fraction=0.1, seed=7
-    )
+    train, val, test = split_hash_groups(_groups(10), train_fraction=0.8, val_fraction=0.1, seed=7)
     assert (len(train), len(val), len(test)) == (8, 1, 1)
 
 
@@ -170,9 +174,7 @@ def test_subsample_train_max_per_family_makes_target_unreachable() -> None:
     # Two families of 5; a cap of 2 each allows at most 4, below a target of 9.
     ids = [f"a{i}" for i in range(5)] + [f"b{i}" for i in range(5)]
     strata = {**{f"a{i}": "F_A" for i in range(5)}, **{f"b{i}": "F_B" for i in range(5)}}
-    selected = subsample_train(
-        ids, strata, target=9, min_per_family=0, max_per_family=2, seed=42
-    )
+    selected = subsample_train(ids, strata, target=9, min_per_family=0, max_per_family=2, seed=42)
     assert len(selected) == 4
     for fam in ("a", "b"):
         assert sum(1 for s in selected if s.startswith(fam)) == 2
@@ -218,7 +220,11 @@ def test_compute_splits_duplicate_sequence_members_stay_in_one_split() -> None:
     units = _units_with_one_duplicate_sequence()
     result = _compute_splits(units, _params())
 
-    splits = {"train": set(result.train_ids), "val": set(result.val_ids), "test": set(result.test_ids)}
+    splits = {
+        "train": set(result.train_ids),
+        "val": set(result.val_ids),
+        "test": set(result.test_ids),
+    }
     holding_a1 = [name for name, ids in splits.items() if "a1" in ids]
     assert len(holding_a1) == 1  # a1 lives in exactly one split
     assert "a2" in splits[holding_a1[0]]  # its duplicate rides along, never straddles
