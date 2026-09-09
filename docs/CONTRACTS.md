@@ -25,12 +25,19 @@ One component with a `--mode` selector dispatches to three processing modes (see
 |-----------|---------|-----------|-------|
 | `mode` | `reference` | all | `reference` \| `query` \| `ground_truth`. |
 | `crop_mode` | `fixed` | reference, query | `fixed` slice or `primer`-anchored crop. |
-| `include_kingdoms` | — | reference | If set (comma-separated), keep only records whose kingdom is in the list (case-insensitive); unset keeps all kingdoms. |
+| `include_rank` | — | reference, ground_truth | Taxonomic rank to filter on (inclusion); unset keeps all records. |
+| `include_rank_values` | — | reference, ground_truth | Comma-separated values to keep at `include_rank` (case-insensitive). Records with a missing/unknown value at the rank are excluded. Required when `include_rank` is set. |
+| `subsample_stratify_rank` | `family` | reference | Rank used as the subsample stratum (family-preserving by default). |
 | `taxonomy_cleaning` | `default_v1` | reference, ground_truth | Label-cleaning strategy. |
 | `match_by` | `id` | ground_truth | `id` \| `sequence_hash` referential key. |
 | `coverage_threshold` | `1.0` | ground_truth | Minimum matched fraction to pass. |
 | `preprocessing_config_ref` | — | query | Reference `preprocessing_config.json` for crop parity. |
 | `reference_dataset` | — (required) | ground_truth | Dataset the labels are validated against. |
+
+> **Ground-truth filtering caveat.** `include_rank` / `include_rank_values` on the `ground_truth`
+> mode only drop rows whose label falls outside the selection; they do **not** re-run BLAST/LCA
+> against a smaller reference database. Kept rows keep their original full-database labels — read
+> filtered metrics as "model vs the original labels, limited to the kept rows."
 
 **Outputs** (mode-dependent; unused ports are written empty)
 

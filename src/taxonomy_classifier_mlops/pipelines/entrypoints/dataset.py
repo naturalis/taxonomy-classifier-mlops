@@ -43,9 +43,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--min-length", type=int, default=1)
     parser.add_argument("--filter-marker", type=_str2bool, default=True)
     parser.add_argument(
-        "--include-kingdoms",
+        "--include-rank",
         default=None,
-        help="Comma-separated kingdoms to keep (case-insensitive); omit to keep all.",
+        help="Taxonomic rank to filter on (inclusion); omit to keep all records.",
+    )
+    parser.add_argument(
+        "--include-rank-values",
+        default=None,
+        help="Comma-separated values to keep at --include-rank (case-insensitive).",
     )
     parser.add_argument("--taxonomy-cleaning", default="default_v1")
     parser.add_argument("--train-fraction", type=float, default=0.8)
@@ -62,6 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--subsample-target", type=int, default=125000)
     parser.add_argument("--subsample-min-per-family", type=int, default=5)
     parser.add_argument("--subsample-max-per-family", type=int, default=2000)
+    parser.add_argument("--subsample-stratify-rank", default="family")
     parser.add_argument("--rare-collapse", type=_str2bool, default=False)
     parser.add_argument("--rare-min-genus", type=int, default=5)
     parser.add_argument("--rare-min-species", type=int, default=10)
@@ -102,8 +108,10 @@ def build_params(args: argparse.Namespace) -> DatasetParams:
         max_ambiguous_fraction=args.max_ambiguous_fraction,
         min_length=args.min_length,
         filter_marker=args.filter_marker,
-        include_kingdoms=(
-            tuple(k.strip() for k in (args.include_kingdoms or "").split(",") if k.strip()) or None
+        include_rank=args.include_rank or None,
+        include_rank_values=(
+            tuple(v.strip() for v in (args.include_rank_values or "").split(",") if v.strip())
+            or None
         ),
         taxonomy_cleaning=args.taxonomy_cleaning,
         train_fraction=args.train_fraction,
@@ -118,6 +126,7 @@ def build_params(args: argparse.Namespace) -> DatasetParams:
         subsample_target=args.subsample_target,
         subsample_min_per_family=args.subsample_min_per_family,
         subsample_max_per_family=args.subsample_max_per_family,
+        subsample_stratify_rank=args.subsample_stratify_rank,
         rare_collapse=args.rare_collapse,
         rare_min_genus=args.rare_min_genus,
         rare_min_species=args.rare_min_species,
@@ -151,6 +160,11 @@ def build_ground_truth_params(args: argparse.Namespace) -> GroundTruthParams:
         match_by=args.match_by,
         coverage_threshold=args.coverage_threshold,
         taxonomy_cleaning=args.taxonomy_cleaning,
+        include_rank=args.include_rank or None,
+        include_rank_values=(
+            tuple(v.strip() for v in (args.include_rank_values or "").split(",") if v.strip())
+            or None
+        ),
         rare_collapse_ref=args.rare_collapse_ref,
         output_format=args.output_format,
     )
