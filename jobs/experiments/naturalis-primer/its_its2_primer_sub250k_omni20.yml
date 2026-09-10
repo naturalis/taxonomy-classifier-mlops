@@ -1,9 +1,10 @@
 $schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
 type: pipeline
-experiment_name: h3-its-e0-finetune_sub250K_1024_primer_v2
-display_name: h3-its-e0-finetune_sub250K_1024-genus-primer-v2
-description: ITS primer run (resubmit). Fresh training/inference/evaluation output paths to avoid resuming
-  the stale, mismatched-label checkpoint that failed the prior run; dataset steps reused.
+experiment_name: h3-its-e0-finetune_sub250K_1024_primer_fungi
+display_name: h3-its-e0-finetune_sub250K_1024-genus-primer-fungi
+description: Fungi-only training (include_kingdoms=fungi) so the label space matches the original Omni-20M
+  reference model. ITS primer run (resubmit). Fresh training/inference/evaluation output paths to avoid
+  resuming the stale, mismatched-label checkpoint that failed the prior run; dataset steps reused.
 settings:
   default_compute: azureml:gpu-a100-ded
   force_rerun: false
@@ -43,26 +44,27 @@ jobs:
       subsample_min_per_family: 5
       subsample_target: 250000
       write_jsonl: false
+      include_kingdoms: fungi
     outputs:
       curated:
         mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer/dataset/curated
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi/dataset/curated
         type: uri_folder
       curated_table:
         mode: rw_mount
-        name: h3-its-finetune-all-primer-curated-table
+        name: h3-its-finetune-all-primer-curated-table-fg
         type: uri_file
       splits:
         mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer/dataset/splits
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi/dataset/splits
         type: uri_folder
       train_ids:
         mode: rw_mount
-        name: h3-its-finetune-all-primer-train-ids
+        name: h3-its-finetune-all-primer-train-ids-fg
         type: uri_file
       val_ids:
         mode: rw_mount
-        name: h3-its-finetune-all-primer-val-ids
+        name: h3-its-finetune-all-primer-val-ids-fg
         type: uri_file
   dataset_ground_truth:
     type: command
@@ -85,7 +87,7 @@ jobs:
     outputs:
       output:
         mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer/dataset_ground_truth/output
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi/dataset_ground_truth/output
         type: uri_folder
   dataset_test_sequences:
     type: command
@@ -116,15 +118,15 @@ jobs:
     outputs:
       curated:
         mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer/dataset_test_sequences/curated
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi/dataset_test_sequences/curated
         type: uri_folder
       curated_table:
         mode: rw_mount
-        name: h3-its-finetune-all-primer-test-sequences-curated-table
+        name: h3-its-finetune-all-primer-test-sequences-curated-table-fg
         type: uri_file
       splits:
         mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer/dataset_test_sequences/splits
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi/dataset_test_sequences/splits
         type: uri_folder
   evaluation:
     type: command
@@ -139,8 +141,8 @@ jobs:
     outputs:
       report:
         mode: rw_mount
-        name: h3-its-finetune-all-primer-evaluation-report-omnidna20-1024-genus-v2
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_v2/evaluation/report
+        name: h3-its-finetune-all-primer-evaluation-report-omnidna20-1024-genus-v2-fg
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi_v2/evaluation/report
         type: uri_folder
   inference:
     type: command
@@ -156,8 +158,8 @@ jobs:
     outputs:
       predictions:
         mode: rw_mount
-        name: h3-its-finetune-all-primer-predictions-omnidna20-1024-genus-v2
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_v2/inference/predictions
+        name: h3-its-finetune-all-primer-predictions-omnidna20-1024-genus-v2-fg
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi_v2/inference/predictions
         type: uri_folder
   training:
     type: command
@@ -183,6 +185,6 @@ jobs:
     outputs:
       model_output:
         mode: rw_mount
-        name: h3-its-finetune-all-primer-omnidna20-1024-genus-v2
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_v2/training/model_output
+        name: h3-its-finetune-all-primer-omnidna20-1024-genus-v2-fg
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi_v2/training/model_output
         type: custom_model
