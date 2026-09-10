@@ -94,3 +94,16 @@ register(
         reference="mlCOIintF (Leray et al. 2013) / jgHCO2198 (Geller et al. 2013; I as N)",
     )
 )
+# Forward-only Leray: crop from the mlCOIintF match to the end of the sequence (empty
+# reverse -> reverse_primer resolves to None -> trim-to-end). Matches the reference
+# extraction in ai-sequence-identification spikes/cropped_database/extract_primer_regions.py,
+# which trims the reverse (jgHCO2198) site rather than requiring it as a right boundary.
+register(
+    PrimerSet(
+        name="leray_coi_fwd",
+        marker="co1",
+        forward="GGWACWGGWTGAACWGTWTAYCCYCC",  # mlCOIintF
+        reverse="",  # no reverse boundary; keeps everything downstream of the forward site
+        reference="mlCOIintF (Leray et al. 2013), forward-only trim-to-end (~313 bp on BOLD COI-5P)",
+    )
+)

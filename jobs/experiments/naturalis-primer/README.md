@@ -10,12 +10,15 @@ ITS reference vs ITS2 queries).
 | File | What it is |
 |------|------------|
 | [co1_leray_primer_sub250k_omni20.yml](co1_leray_primer_sub250k_omni20.yml) | CO1 (BOLD, Animalia) dataset→train→infer→eval pipeline, Leray-primer cropped (`leray_coi`), family-stratified subsample to ITS scale, Omni-DNA-20M. |
+| [co1_leray_fwd_primer_sub250k_omni20.yml](co1_leray_fwd_primer_sub250k_omni20.yml) | Same as above but forward-only Leray crop (`leray_coi_fwd`): trims from mlCOIintF to the sequence end (no reverse boundary). |
 | [its_its2_primer_sub250k_omni20.yml](its_its2_primer_sub250k_omni20.yml) | ITS (UNITE) pipeline, ITS2-primer cropped (`its2_fits7_its4`), family-stratified subsample, Omni-DNA-20M. |
 
 ## Key parameters
 
 - **Cropping**: `crop_mode: primer` with `primer_set: leray_coi` (CO1) / `its2_fits7_its4`
   (ITS), `primer_max_mismatches: 2`. Records missing a primer anchor are dropped.
+  `leray_coi_fwd` is a forward-only variant (empty reverse) that crops from mlCOIintF to the
+  sequence end — the same trim-to-end approach used to build the original cropped databases.
 - **Subsample** (both markers matched): `subsample_target: 250000`,
   `subsample_min_per_family: 5`, `subsample_max_per_family: 2000` — bounds and rebalances
   over-represented families (dominant BOLD insect families for CO1).
