@@ -1,0 +1,188 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: h3-its-e0-finetune_sub250K_1024_primer_v2
+display_name: h3-its-e0-finetune_sub250K_1024-genus-primer-v2
+description: ITS primer run (resubmit). Fresh training/inference/evaluation output paths to avoid resuming
+  the stale, mismatched-label checkpoint that failed the prior run; dataset steps reused.
+settings:
+  default_compute: azureml:gpu-a100-ded
+  force_rerun: false
+jobs:
+  dataset:
+    type: command
+    component: ../../../components/dataset/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      conflict_policy: drop
+      crop_mode: primer
+      dedup: true
+      filter_marker: true
+      marker: ITS
+      max_ambiguous_fraction: 0.05
+      max_records: 1500000
+      min_length: 150
+      min_stratum_size: 2
+      output_format: tsv
+      primer_max_mismatches: 2
+      primer_set: its2_fits7_its4
+      rare_collapse: false
+      raw:
+        mode: ro_mount
+        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
+        type: uri_file
+      refdb_snapshot: '2025-02-19'
+      refdb_source: UNITE
+      reference_db:
+        mode: ro_mount
+        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
+        type: uri_file
+      stratify: true
+      stratify_rank: family
+      subsample: true
+      subsample_max_per_family: 2000
+      subsample_min_per_family: 5
+      subsample_target: 250000
+      write_jsonl: false
+    outputs:
+      curated:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer/dataset/curated
+        type: uri_folder
+      curated_table:
+        mode: rw_mount
+        name: h3-its-finetune-all-primer-curated-table
+        type: uri_file
+      splits:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer/dataset/splits
+        type: uri_folder
+      train_ids:
+        mode: rw_mount
+        name: h3-its-finetune-all-primer-train-ids
+        type: uri_file
+      val_ids:
+        mode: rw_mount
+        name: h3-its-finetune-all-primer-val-ids
+        type: uri_file
+  dataset_ground_truth:
+    type: command
+    component: ../../../components/dataset/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      coverage_threshold: 1.0
+      match_by: id
+      mode: ground_truth
+      output_format: tsv
+      rare_collapse_ref:
+        path: ${{parent.jobs.dataset.outputs.preprocessing_config}}
+      raw:
+        mode: ro_mount
+        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/ITS/20260212/H2_results/h2_experiment2_200_lca.tsv
+        type: uri_file
+      reference_dataset:
+        path: ${{parent.jobs.dataset_test_sequences.outputs.curated_table}}
+      write_jsonl: true
+    outputs:
+      output:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer/dataset_ground_truth/output
+        type: uri_folder
+  dataset_test_sequences:
+    type: command
+    component: ../../../components/dataset/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      conflict_policy: drop
+      dedup: true
+      filter_marker: true
+      marker: ITS
+      max_ambiguous_fraction: 0.05
+      min_length: 1
+      output_format: tsv
+      rare_collapse: false
+      raw:
+        mode: ro_mount
+        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/ITS/20260212/ITS_2026-02-12.fasta
+        type: uri_file
+      refdb_snapshot: '2025-02-19'
+      refdb_source: UNITE
+      reference_db:
+        mode: ro_mount
+        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
+        type: uri_file
+      stratify: false
+      subsample: false
+      taxonomy_cleaning: default_v1
+    outputs:
+      curated:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer/dataset_test_sequences/curated
+        type: uri_folder
+      curated_table:
+        mode: rw_mount
+        name: h3-its-finetune-all-primer-test-sequences-curated-table
+        type: uri_file
+      splits:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer/dataset_test_sequences/splits
+        type: uri_folder
+  evaluation:
+    type: command
+    component: ../../../components/evaluation/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      expected_labels:
+        path: ${{parent.jobs.dataset_ground_truth.outputs.output}}
+      predictions:
+        path: ${{parent.jobs.inference.outputs.predictions}}
+      taxonomic_levels: kingdom,phylum,class,order,family,genus
+    outputs:
+      report:
+        mode: rw_mount
+        name: h3-its-finetune-all-primer-evaluation-report-omnidna20-1024-genus-v2
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_v2/evaluation/report
+        type: uri_folder
+  inference:
+    type: command
+    component: ../../../components/inference/component.yml
+    inputs:
+      batch_size: 32
+      data:
+        path: ${{parent.jobs.dataset_test_sequences.outputs.curated_table}}
+      max_seq_length: 1024
+      model:
+        path: ${{parent.jobs.training.outputs.model_output}}
+      output_format: jsonl
+    outputs:
+      predictions:
+        mode: rw_mount
+        name: h3-its-finetune-all-primer-predictions-omnidna20-1024-genus-v2
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_v2/inference/predictions
+        type: uri_folder
+  training:
+    type: command
+    component: ../../../components/training/component.yml
+    inputs:
+      batch_size: 32
+      data:
+        path: ${{parent.jobs.dataset.outputs.curated_table}}
+      encoder_mode: finetune
+      epochs: 10
+      learning_rate: 5e-05
+      max_seq_length: 1024
+      mixed_precision: fp16
+      model_name: zehui127/Omni-DNA-20M
+      num_workers: 0
+      preprocessing_config:
+        path: ${{parent.jobs.dataset.outputs.preprocessing_config}}
+      taxonomic_levels: kingdom,phylum,class,order,family,genus
+      train_ids:
+        path: ${{parent.jobs.dataset.outputs.train_ids}}
+      val_ids:
+        path: ${{parent.jobs.dataset.outputs.val_ids}}
+    outputs:
+      model_output:
+        mode: rw_mount
+        name: h3-its-finetune-all-primer-omnidna20-1024-genus-v2
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_v2/training/model_output
+        type: custom_model

@@ -1,0 +1,39 @@
+# Naturalis primer-cropped experiments (ITS2 / Leray CO1)
+
+Pipeline configs that crop the reference to the **same primer window as the evaluation
+queries**, addressing the train/eval sequence-length mismatch found in the earlier
+uncropped runs (CO1 reference was full ~658 bp barcodes vs ~313 bp Leray query amplicons;
+ITS reference vs ITS2 queries).
+
+## Files
+
+| File | What it is |
+|------|------------|
+| [co1_leray_primer_sub250k_omni20.yml](co1_leray_primer_sub250k_omni20.yml) | CO1 (BOLD, Animalia) dataset→train→infer→eval pipeline, Leray-primer cropped (`leray_coi`), family-stratified subsample to ITS scale, Omni-DNA-20M. |
+| [its_its2_primer_sub250k_omni20.yml](its_its2_primer_sub250k_omni20.yml) | ITS (UNITE) pipeline, ITS2-primer cropped (`its2_fits7_its4`), family-stratified subsample, Omni-DNA-20M. |
+
+## Key parameters
+
+- **Cropping**: `crop_mode: primer` with `primer_set: leray_coi` (CO1) / `its2_fits7_its4`
+  (ITS), `primer_max_mismatches: 2`. Records missing a primer anchor are dropped.
+- **Subsample** (both markers matched): `subsample_target: 250000`,
+  `subsample_min_per_family: 5`, `subsample_max_per_family: 2000` — bounds and rebalances
+  over-represented families (dominant BOLD insect families for CO1).
+- **Model**: `zehui127/Omni-DNA-20M`, full fine-tune, `max_seq_length: 1024`, 10 epochs.
+
+## Run
+
+The pipelines target the dedicated (non-preemptible) A100 cluster `gpu-a100-ded` for GPU
+stages and `cpu-cluster` for dataset/evaluation. The `gpu-a100-ded` cluster must already
+exist in the workspace (its provisioning is managed separately, not in this repo); adjust
+`settings.default_compute` if you use a different cluster.
+
+```bash
+az ml job create -f co1_leray_primer_sub250k_omni20.yml -g <rg> -w <ws>
+az ml job create -f its_its2_primer_sub250k_omni20.yml -g <rg> -w <ws>
+```
+
+## Provenance
+
+Captured from workspace `mlws-ai-seq-dev-dl31x0` runs and re-templated onto the repo
+components.
