@@ -74,6 +74,19 @@ register(
         reference="ITS3 / ITS4 (White et al. 1990)",
     )
 )
+# Forward-only ITS2: crop from the fITS7 site to the end of the sequence (empty reverse
+# -> reverse_primer resolves to None -> trim-to-end). fITS7 is the fungal-specific ITS2
+# forward primer; dropping the ITS4 reverse boundary matches the trim-to-end extraction used
+# to build the cropped UNITE database in ai-sequence-identification spikes/cropped_database.
+register(
+    PrimerSet(
+        name="its2_fits7_fwd",
+        marker="its",
+        forward="GTGARTCATCGAATCTTTG",  # fITS7
+        reverse="",  # no reverse boundary; keeps everything downstream of the forward site
+        reference="fITS7 (Ihrmark et al. 2012), forward-only trim-to-end (fungal ITS2)",
+    )
+)
 
 # --- Animal COI (co1) barcode region ---
 register(

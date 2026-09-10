@@ -20,6 +20,7 @@ _IUPAC = set("ACGTRYSWKMBDHVN")
 def test_catalog_lists_expected_sets() -> None:
     assert available_primer_sets() == [
         "folmer_coi",
+        "its2_fits7_fwd",
         "its2_fits7_its4",
         "its2_its3_its4",
         "leray_coi",
@@ -79,4 +80,14 @@ def test_leray_coi_fwd_is_forward_only() -> None:
     # Empty reverse resolves to None, so primer cropping trims to the sequence end.
     config = PreprocessingConfig(marker="co1", crop_mode="primer", primer_set="leray_coi_fwd")
     assert config.forward_primer == "GGWACWGGWTGAACWGTWTAYCCYCC"
+    assert config.reverse_primer is None
+
+
+def test_its2_fits7_fwd_is_forward_only() -> None:
+    primer_set = get_primer_set("its2_fits7_fwd")
+    assert primer_set.forward == "GTGARTCATCGAATCTTTG"
+    assert primer_set.reverse == ""
+    # Empty reverse resolves to None, so primer cropping trims to the sequence end.
+    config = PreprocessingConfig(marker="its", crop_mode="primer", primer_set="its2_fits7_fwd")
+    assert config.forward_primer == "GTGARTCATCGAATCTTTG"
     assert config.reverse_primer is None
