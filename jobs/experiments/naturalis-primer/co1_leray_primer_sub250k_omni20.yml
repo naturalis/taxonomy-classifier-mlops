@@ -17,7 +17,6 @@ jobs:
       crop_mode: primer
       dedup: true
       filter_marker: true
-      include_kingdoms: animalia
       marker: CO1
       max_ambiguous_fraction: 0.05
       max_records: 1500000
@@ -44,6 +43,8 @@ jobs:
       subsample_min_per_family: 5
       subsample_target: 250000
       write_jsonl: false
+      include_rank: kingdom
+      include_rank_values: Animalia
     outputs:
       curated:
         mode: rw_mount
@@ -71,7 +72,6 @@ jobs:
     compute: azureml:cpu-cluster
     inputs:
       coverage_threshold: 1.0
-      include_kingdoms: animalia
       match_by: id
       mode: ground_truth
       output_format: tsv
@@ -84,6 +84,8 @@ jobs:
       reference_dataset:
         path: ${{parent.jobs.dataset_test_sequences.outputs.curated_table}}
       write_jsonl: true
+      include_rank: kingdom
+      include_rank_values: Animalia
     outputs:
       output:
         mode: rw_mount

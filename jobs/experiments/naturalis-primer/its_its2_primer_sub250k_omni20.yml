@@ -2,9 +2,9 @@ $schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
 type: pipeline
 experiment_name: h3-its-e0-finetune_sub250K_1024_primer_fungi
 display_name: h3-its-e0-finetune_sub250K_1024-genus-primer-fungi
-description: Fungi-only training (include_kingdoms=fungi) so the label space matches the original Omni-20M
-  reference model. ITS primer run (resubmit). Fresh training/inference/evaluation output paths to avoid
-  resuming the stale, mismatched-label checkpoint that failed the prior run; dataset steps reused.
+description: Fungi-only training (include_rank=kingdom/Fungi) so the label space matches the original
+  Omni-20M reference model. ITS primer run (resubmit). Fresh training/inference/evaluation output paths
+  to avoid resuming the stale, mismatched-label checkpoint that failed the prior run; dataset steps reused.
 settings:
   default_compute: azureml:gpu-a100-ded
   force_rerun: false
@@ -44,7 +44,8 @@ jobs:
       subsample_min_per_family: 5
       subsample_target: 250000
       write_jsonl: false
-      include_kingdoms: fungi
+      include_rank: kingdom
+      include_rank_values: Fungi
     outputs:
       curated:
         mode: rw_mount
