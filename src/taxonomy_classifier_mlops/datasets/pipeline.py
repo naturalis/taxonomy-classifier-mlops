@@ -304,8 +304,9 @@ def _compute_splits(units: list[LabelledUnit], params: DatasetParams) -> _SplitR
             "species": len(rare_collapse.rare_species),
         }
 
-    # Optional stratified subsample of the train split (family-preserving by default). The full
-    # train ids are retained in ``train_ids_full.txt`` for reproducibility and larger reruns.
+    # Optional stratified subsample of the train split, preserving strata defined by
+    # ``subsample_stratify_rank`` (family by default). The full train ids are retained in
+    # ``train_ids_full.txt`` for reproducibility and larger reruns.
     stratum_index = TAXONOMY_RANKS.index(params.subsample_stratify_rank)
     id_to_stratum = {g.representative_id: g.taxonomy[stratum_index] for g in groups}
     train_ids_full = train_ids
@@ -850,6 +851,7 @@ def run_ground_truth_dataset(
             if params.include_rank
             else None
         ),
+        "total_ground_truth_before_filter": total + dropped_by_filter,
         "total_ground_truth": total,
         "matched": matched,
         "unmatched": total - matched,

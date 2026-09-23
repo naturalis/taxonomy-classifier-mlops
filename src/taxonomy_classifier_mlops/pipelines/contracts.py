@@ -72,6 +72,10 @@ def _validate_include_filter(
             )
         if not include_rank_values:
             raise ValueError("include_rank_values must be non-empty when include_rank is set")
+        if not any(v.strip() for v in include_rank_values):
+            # Runtime filtering strips/drops blank values, so an all-whitespace tuple would
+            # silently become an empty allow-set and drop every row. Reject it up front.
+            raise ValueError("include_rank_values must contain at least one non-whitespace value")
 
 
 class DatasetParams(BaseModel):

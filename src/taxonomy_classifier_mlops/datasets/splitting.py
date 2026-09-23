@@ -171,12 +171,15 @@ def subsample_train(
     max_per_family: int,
     seed: int,
 ) -> list[str]:
-    """Family-preserving stratified subsample of ``train_ids`` toward ``target``.
+    """Stratum-preserving stratified subsample of ``train_ids`` toward ``target``.
 
-    Phase 1 guarantees up to ``min_per_family`` ids per stratum; phase 2 fills the
-    remaining budget proportionally with a ``max_per_family`` cap. Ids with no stratum
-    label are grouped under ``__UNKNOWN__``. Deterministic under ``seed``; returns a
-    sorted id list. A ``target`` at or above the input size returns all ids.
+    Strata are defined by ``id_to_stratum`` (the caller's ``subsample_stratify_rank``,
+    ``family`` by default). The ``min_per_family`` / ``max_per_family`` arguments are
+    per-stratum floors and caps; the ``family`` names are legacy and apply to whatever
+    rank is stratified on. Phase 1 guarantees up to ``min_per_family`` ids per stratum;
+    phase 2 fills the remaining budget proportionally with a ``max_per_family`` cap. Ids
+    with no stratum label are grouped under ``__UNKNOWN__``. Deterministic under ``seed``;
+    returns a sorted id list. A ``target`` at or above the input size returns all ids.
     """
     if target >= len(train_ids):
         return sorted(train_ids)
