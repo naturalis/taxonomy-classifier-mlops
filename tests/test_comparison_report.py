@@ -145,6 +145,39 @@ def test_compute_deltas_unknown_baseline_raises() -> None:
 
 
 @pytest.mark.unit
+def test_comparison_spec_rejects_duplicate_labels() -> None:
+    # Labels key deltas, record maps, and chart traces; duplicates would overwrite data.
+    with pytest.raises(ValueError, match="run labels must be unique"):
+        ComparisonSpec(
+            runs=(
+                RunRef(label="dup", report_dir="a"),
+                RunRef(label="dup", report_dir="b"),
+            )
+        )
+
+
+@pytest.mark.unit
+def test_comparison_spec_rejects_baseline_not_in_runs() -> None:
+    with pytest.raises(ValueError, match="must match one of the run labels"):
+        ComparisonSpec(
+            baseline="missing",
+            runs=(RunRef(label="a", report_dir="a"),),
+        )
+
+
+@pytest.mark.unit
+def test_generate_report_escapes_script_in_run_label(tmp_path: Path) -> None:
+    # A run label containing markup must never break out of the embedded JSON script.
+    evil = "x</script><script>alert(1)</script>"
+    _write_run(tmp_path / "run", {"f1_metrics": {"headline": 0.8, "genus": 0.9}})
+    spec = ComparisonSpec(runs=(RunRef(label=evil, report_dir=str(tmp_path / "run")),))
+    html = generate_report(spec)
+
+    assert "<script>alert(1)</script>" not in html
+    assert "\\u003c/script\\u003e" in html  # the label was escaped inside the JSON payload
+
+
+@pytest.mark.unit
 def test_collect_warnings_flags_mismatched_levels_and_data() -> None:
     a = _loaded("a", {"f1_metrics": {"headline": 0.8}}, levels=("genus",), data_version="d1")
     b = _loaded(

@@ -96,7 +96,6 @@ Consistent with the repository's Pydantic-contract convention:
 
 ```yaml
 baseline: e0-frozen           # label used for deltas
-metrics: [f1, hierarchical_f1, biological_consistency]
 ranks: [kingdom, phylum, class, order, family, genus, species]
 runs:
   - {label: e0-frozen,   model_version: "m:3", data_version: "co1@2025-05", report_dir: runs/e0_frozen}

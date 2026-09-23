@@ -88,6 +88,20 @@ class ComparisonSpec(BaseModel):
         default=None, description="Restrict per-rank charts to these ranks; None keeps all present."
     )
 
+    @model_validator(mode="after")
+    def _unique_labels_and_valid_baseline(self) -> "ComparisonSpec":
+        # Labels key the deltas, record maps, and chart traces; duplicates would silently
+        # overwrite one run's data with another's. A baseline must name an actual run.
+        labels = [run.label for run in self.runs]
+        if len(labels) != len(set(labels)):
+            dupes = sorted({name for name in labels if labels.count(name) > 1})
+            raise ValueError(f"run labels must be unique; duplicated: {dupes}")
+        if self.baseline is not None and self.baseline not in labels:
+            raise ValueError(
+                f"baseline {self.baseline!r} must match one of the run labels: {labels}"
+            )
+        return self
+
 
 class LoadedRun(BaseModel):
     """A run's artifacts after reading from disk."""
@@ -264,6 +278,23 @@ def _html_escape(text: str) -> str:
     )
 
 
+def _json_for_html(value: object) -> str:
+    """Serialise ``value`` to JSON safe to embed inside an HTML element.
+
+    Escapes the characters the HTML tokenizer acts on (notably ``<``/``>`` so a run
+    label containing ``</script>`` cannot close the element) plus the JS line
+    separators, so run-provided text is always parsed as data, never markup.
+    """
+    return (
+        json.dumps(value, ensure_ascii=False)
+        .replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
 def _headline_table_html(rows: list[dict[str, object]], keys: list[str]) -> str:
     head = "".join(f"<th>{_html_escape(metric_label(k))}</th>" for k in keys)
     body = []
@@ -359,8 +390,9 @@ _PAGE = """<!doctype html>
 directly comparable. Comparisons across data versions change the reference labels, so metrics are
 not like-for-like. Per-record and calibration analyses are out of scope for this view.</p>
 </footer>
+<script id="charts-data" type="application/json">{charts_json}</script>
 <script>
-const CHARTS = {charts_json};
+const CHARTS = JSON.parse(document.getElementById("charts-data").textContent);
 const container = document.getElementById("charts");
 for (const c of CHARTS) {{
   const div = document.createElement("div");
@@ -381,8 +413,9 @@ for (const c of CHARTS) {{
 
 
 _CAL_SCRIPT = """
+<script id="cal-data" type="application/json">__CAL_JSON__</script>
 <script>
-const CAL = __CAL_JSON__;
+const CAL = JSON.parse(document.getElementById("cal-data").textContent);
 const box = document.getElementById("cal-charts");
 for (const c of CAL) {
   const label = document.createElement("p");
@@ -516,7 +549,7 @@ def _calibration_html(
         "<h3>Confidence calibration</h3>"
         '<p class="blurb">Accuracy vs predicted confidence per rank (known predictions). A '
         "well-calibrated run tracks the dotted diagonal.</p>"
-        '<div id="cal-charts"></div>' + _CAL_SCRIPT.replace("__CAL_JSON__", json.dumps(charts))
+        '<div id="cal-charts"></div>' + _CAL_SCRIPT.replace("__CAL_JSON__", _json_for_html(charts))
     )
 
 
@@ -548,7 +581,7 @@ def render_html(spec: ComparisonSpec, runs: list[LoadedRun]) -> str:
         deltas_section=deltas_section,
         records_section=_record_section_html(spec, runs),
         provenance=_provenance_html(runs),
-        charts_json=json.dumps(_charts_payload(runs, keys, spec)),
+        charts_json=_json_for_html(_charts_payload(runs, keys, spec)),
     )
 
 

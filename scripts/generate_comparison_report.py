@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import tempfile
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
@@ -58,7 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _resolve_aml(
-    spec: ComparisonSpec, args: argparse.Namespace, parser: argparse.ArgumentParser
+    spec: ComparisonSpec, args: argparse.Namespace, parser: argparse.ArgumentParser, workdir: Path
 ) -> ComparisonSpec:
     if not any(run.aml_job for run in spec.runs):
         return spec
@@ -67,7 +68,6 @@ def _resolve_aml(
     missing = [n for n in ("subscription", "resource_group", "workspace") if not getattr(args, n)]
     if missing:
         parser.error("aml_job runs require --" + ", --".join(m.replace("_", "-") for m in missing))
-    workdir = Path(args.workdir) if args.workdir else Path(tempfile.mkdtemp(prefix="cmp_"))
     downloader = azure_downloader(args.subscription, args.resource_group, args.workspace)
     return materialize_runs(spec, workdir, downloader)
 
@@ -76,8 +76,18 @@ def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
     spec = ComparisonSpec.model_validate(_load_spec(Path(args.spec)))
-    spec = _resolve_aml(spec, args, parser)
-    html = generate_report(spec)
+    needs_aml = any(run.aml_job for run in spec.runs)
+    with ExitStack() as stack:
+        # A user-supplied --workdir is kept; an auto-created temp dir is removed after the
+        # report is rendered so repeated runs/CI don't accumulate downloaded artifacts.
+        if args.workdir:
+            workdir = Path(args.workdir)
+        elif needs_aml:
+            workdir = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="cmp_")))
+        else:
+            workdir = Path(".")
+        spec = _resolve_aml(spec, args, parser, workdir)
+        html = generate_report(spec)
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html, encoding="utf-8")

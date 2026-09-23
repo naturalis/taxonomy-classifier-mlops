@@ -103,10 +103,6 @@ def pairwise_change(
             other_cell = other[record_id].get(rank)
             if base_cell is None or other_cell is None:
                 continue
-            base_cell = base[record_id].get(rank)
-            other_cell = other[record_id].get(rank)
-            if base_cell is None or other_cell is None:
-                continue
             if not (base_cell.known and other_cell.known):
                 continue
             counts["n_shared"] += 1
