@@ -1,0 +1,35 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: dataset-reference-smoke
+display_name: dataset-reference-smoke
+description: >-
+  Portable smoke run of the dataset stage in reference mode on the committed synthetic
+  sample data (samples/reference). Exercises FASTA ingest, header-taxonomy parsing, label
+  cleaning, hash-group dedup, and the deterministic split. Requires no private data.
+settings:
+  default_compute: azureml:cpu-cluster
+jobs:
+  dataset:
+    type: command
+    component: ../components/dataset/component.yml
+    inputs:
+      mode: reference
+      raw:
+        type: uri_folder
+        path: ../samples/reference
+      reference_db:
+        type: uri_file
+        path: ../samples/reference/reference.fasta
+      marker: ITS
+      refdb_source: SAMPLE
+      refdb_snapshot: synthetic
+      filter_marker: false
+      min_length: 50
+      dedup: true
+      output_format: tsv
+      write_jsonl: false
+    outputs:
+      curated:
+        type: uri_folder
+      splits:
+        type: uri_folder

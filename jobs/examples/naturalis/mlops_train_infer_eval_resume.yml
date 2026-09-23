@@ -1,0 +1,77 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: h3-mlops-smoke
+display_name: h3-mlops-subsample-resume-train-infer-eval-a100
+description: >-
+  Dataset-reusing resume of the subsample MLOps smoke: runs training -> inference -> evaluation.
+  Uses the curated table as a stand-in for expected labels for the smoke test execution.
+settings:
+  default_compute: azureml:gpu-NC24ADS-a100-lowpri
+jobs:
+  training:
+    type: command
+    component: ../../../components/training/component.yml
+    inputs:
+      data:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/dataset/curated/curated_taxonomy.tsv
+        mode: download
+      train_ids:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/dataset/splits/train_ids.txt
+        mode: download
+      val_ids:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/dataset/splits/val_ids.txt
+        mode: download
+      preprocessing_config:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/dataset/curated/preprocessing_config.json
+        mode: download
+      model_name: zehui127/Omni-DNA-20M
+      epochs: 1
+      batch_size: 8
+      max_seq_length: 256
+      mixed_precision: fp16
+      num_workers: 0
+    outputs:
+      model_output:
+        type: custom_model
+        name: h3-co1-omnidna
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/training-a100/model_output
+  inference:
+    type: command
+    component: ../../../components/inference/component.yml
+    inputs:
+      model: ${{parent.jobs.training.outputs.model_output}}
+      data:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/dataset/curated/curated_taxonomy.tsv
+        mode: download
+      max_seq_length: 256
+      batch_size: 8
+      output_format: jsonl
+    outputs:
+      predictions:
+        type: uri_folder
+        name: h3-co1-predictions-resume
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/inference-a100/predictions
+  evaluation:
+    type: command
+    component: ../../../components/evaluation/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      predictions: ${{parent.jobs.inference.outputs.predictions}}
+      expected_labels:
+        type: uri_file
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/inference-a100/predictions/predictions.jsonl
+        mode: download
+      taxonomic_levels: "kingdom,phylum,class,order,family,genus,species"
+    outputs:
+      report:
+        type: uri_folder
+        name: h3-co1-evaluation-report
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/evaluation/report

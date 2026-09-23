@@ -1,0 +1,10 @@
+$schema: https://azuremlschemas.azureedge.net/latest/environment.schema.json
+name: h3-cpu
+version: 1
+description: CPU environment for H3 dataset and evaluation stages.
+image: mcr.microsoft.com/azureml/openmpi4.1.0-ubuntu22.04:latest
+conda_file: conda.yaml
+tags:
+  sem: "1.0"
+  role: cpu
+  python: "3.11"

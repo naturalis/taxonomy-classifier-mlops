@@ -1,0 +1,115 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: h3-mlops-smoke
+display_name: h3-mlops-subsample-smoke-co1
+description: >-
+  End-to-end MLOps smoke: dataset -> training -> inference chained in one pipeline,
+  exercising the full CO1 flow on a small subsampled slice. Validates that the three
+  stages hand off correctly (curated table + subsampled train/val id files -> training
+  model artifact -> batch predictions), not model quality.
+
+  Handoff: the dataset stage now emits single-file outputs (curated_table, train_ids,
+  val_ids, preprocessing_config) alongside its curated/ and splits/ folders, so this
+  pipeline can bind them into the training/inference file inputs (Azure ML cannot
+  sub-path a folder output into a uri_file input).
+
+  Scale/source: reads the pre-extracted COI-5P subset and caps at max_records for a
+  predictable, cheap CO1 slice (distinct from dataset_co1_full.yml, which streams the
+  multi-marker zip and marker-filters). subsample bounds the train split. Output is TSV
+  so the training and inference readers consume it unchanged.
+
+  Compute: training and inference run on the A100 cluster (gpu-NC24ADS-a100-lowpri);
+  the dataset stage stays on cpu-cluster. Key stage outputs are registered as versioned
+  Azure ML Data Assets (ADR 002 naming) so they surface in the Data catalog: the curated
+  table file (h3-co1-curated-table), the train/val split id files (h3-co1-train-ids/-val-ids),
+  and the predictions (h3-co1-predictions). File-typed assets use distinct names from any
+  folder-typed assets because Azure ML requires all versions of a named asset to share one type.
+settings:
+  default_compute: azureml:gpu-NC24ADS-a100-lowpri
+jobs:
+  dataset:
+    type: command
+    component: ../../../components/dataset/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      raw:
+        type: uri_folder
+        path: azureml://datastores/projectdata/paths/BOLD/20260327/COI-5P
+        mode: ro_mount
+      reference_db:
+        type: uri_file
+        path: azureml://datastores/projectdata/paths/BOLD/20260327/BOLD_Public.27-Mar-2026.fasta.nal
+        mode: ro_mount
+      marker: CO1
+      refdb_source: BOLD
+      refdb_snapshot: "2026-03-27"
+      filter_marker: true
+      min_length: 200
+      max_ambiguous_fraction: 0.05
+      dedup: true
+      conflict_policy: drop
+      stratify: true
+      stratify_rank: family
+      min_stratum_size: 2
+      subsample: true
+      subsample_target: 5000
+      subsample_min_per_family: 2
+      subsample_max_per_family: 500
+      rare_collapse: false
+      output_format: tsv
+      write_jsonl: false
+      max_records: 50000
+    outputs:
+      curated:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/dataset/curated
+      splits:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/dataset/splits
+      curated_table:
+        type: uri_file
+        name: h3-co1-curated-table
+        mode: rw_mount
+      train_ids:
+        type: uri_file
+        name: h3-co1-train-ids
+        mode: rw_mount
+      val_ids:
+        type: uri_file
+        name: h3-co1-val-ids
+        mode: rw_mount
+  training:
+    type: command
+    component: ../../../components/training/component.yml
+    inputs:
+      data: ${{parent.jobs.dataset.outputs.curated_table}}
+      train_ids: ${{parent.jobs.dataset.outputs.train_ids}}
+      val_ids: ${{parent.jobs.dataset.outputs.val_ids}}
+      preprocessing_config: ${{parent.jobs.dataset.outputs.preprocessing_config}}
+      model_name: zehui127/Omni-DNA-20M
+      epochs: 1
+      batch_size: 8
+      max_seq_length: 256
+      mixed_precision: fp16
+      num_workers: 0
+    outputs:
+      model_output:
+        type: custom_model
+        name: h3-co1-omnidna
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/training/model_output
+  inference:
+    type: command
+    component: ../../../components/inference/component.yml
+    inputs:
+      model: ${{parent.jobs.training.outputs.model_output}}
+      data: ${{parent.jobs.dataset.outputs.curated_table}}
+      max_seq_length: 256
+      batch_size: 8
+      output_format: jsonl
+    outputs:
+      predictions:
+        type: uri_folder
+        name: h3-co1-predictions
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/mlops-smoke/co1/inference/predictions

@@ -18,7 +18,7 @@ Pydantic contracts.
 * Every component input/output must stay consistent with the typed contracts and
   [docs/CONTRACTS.md](docs/CONTRACTS.md). Update both together.
 * Never commit data, model weights, credentials, or `.tfvars`. Secrets go through Key Vault;
-  Azure auth uses GitHub OIDC.
+  Azure auth uses `az login` (managed identity in Azure ML runtime); no long-lived secrets.
 * Match the existing style: black and flake8 at line length 100, isort, mypy at the 3.10 floor.
   Run `pre-commit run --all-files` before proposing changes.
 
@@ -29,7 +29,7 @@ Pydantic contracts.
 | Add or change a pipeline parameter | `core/pipelines/contracts.py` + the stage component YAML + `docs/CONTRACTS.md` |
 | Add a new evaluation metric | `domain/metrics/` implementing the `core` `Metric` protocol |
 | Add an experiment | copy a templated job in `jobs/`, set parameters, do not edit components |
-| Provision or change infra | `infra/` module + the target `infra/envs/<env>` root |
+| Provision or change infra | `infra/aml-workspace` root (select the environment with its `<env>.tfbackend` / `<env>.tfvars`) |
 | Validate a consumer reference database | reference-mode dataset job (ADR 009) |
 
 ## Verification

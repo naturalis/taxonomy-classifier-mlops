@@ -1,0 +1,11 @@
+$schema: https://azuremlschemas.azureedge.net/latest/environment.schema.json
+name: h3-gpu-train
+version: 3
+description: GPU (CUDA) environment for H3 CO1 model training and batch inference.
+build:
+  path: .
+  dockerfile_path: Dockerfile
+tags:
+  sem: "2.1"
+  role: gpu-train
+  python: "3.11"

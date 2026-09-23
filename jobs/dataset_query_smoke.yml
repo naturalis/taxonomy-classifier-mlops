@@ -1,0 +1,24 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: dataset-query-smoke
+display_name: dataset-query-smoke
+description: >-
+  Portable smoke run of the dataset stage in query mode on the committed synthetic sample
+  data (samples/query). Crops and validates unclassified query sequences (keep-and-flag),
+  producing query_sequences with sequence hashes. Requires no private data.
+settings:
+  default_compute: azureml:cpu-cluster
+jobs:
+  dataset:
+    type: command
+    component: ../components/dataset/component.yml
+    inputs:
+      mode: query
+      raw:
+        type: uri_folder
+        path: ../samples/query
+      min_length: 50
+      output_format: tsv
+    outputs:
+      output:
+        type: uri_folder

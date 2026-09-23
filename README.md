@@ -28,26 +28,28 @@ The blueprint's goal is a five-step path from clone to an evaluated experiment:
 
 ```bash
 # 1. Provision Azure (workspace, compute, RBAC) for your environment.
-cd infra/envs/dev && terraform init -backend-config=dev.tfbackend && terraform apply
+cd infra/aml-workspace && terraform init -backend-config=dev.tfbackend && terraform apply
 
-# 2. Register environments and components into the workspace.
-scripts/register.sh            # az ml environment/component create
+# 2. Register environments and components into the workspace (see the runbooks).
+az ml component create -f components/dataset/component.yml -w <workspace> -g <resource-group>
 
-# 3. Validate your reference database and build a dataset.
-az ml job create -f jobs/dataset_smoke.yml
+# 3. Run the portable dataset smoke jobs on the committed synthetic samples/ (no private data).
+az ml job create -f jobs/dataset_smoke.yml               # reference mode
+az ml job create -f jobs/dataset_query_smoke.yml         # query mode
+az ml job create -f jobs/dataset_ground_truth_smoke.yml  # ground-truth validation
 
-# 4. Run the end-to-end smoke pipeline (dataset -> train -> infer -> eval).
-az ml job create -f jobs/mlops_e2e_smoke.yml
-
-# 5. Read the evaluation report produced in the run's outputs.
+# 4. Point the pipeline at your own data (see jobs/examples/naturalis/ for full CO1 examples),
+#    then read the evaluation report produced in the run's outputs.
 ```
 
-Detailed, verified instructions land with each migration phase; see
+Step-by-step operational instructions are in the [runbooks](docs/runbooks/README.md); see
 [docs/runbooks/](docs/runbooks) once populated.
 
 ## Documentation
 
 * [Architecture decision records](docs/adr/README.md) — why the blueprint is built this way.
+* [Architecture diagrams](docs/diagrams/architecture.md) — system context and the four-pipeline flow.
+* [Runbooks](docs/runbooks/README.md) — provision, register, run, and evaluate step by step.
 * [Contracts reference](docs/CONTRACTS.md) — each component's inputs/outputs mapped to the typed
   contracts (for wiring pipelines without reading code).
 * [Agent guidance](AGENTS.md) — machine-readable conventions for AI assistants.

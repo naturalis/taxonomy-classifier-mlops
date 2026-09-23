@@ -1,0 +1,28 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: dataset-ground-truth-smoke
+display_name: dataset-ground-truth-smoke
+description: >-
+  Portable smoke run of the dataset stage in ground_truth mode on the committed synthetic
+  sample data (samples/ground_truth). Cleans evaluation labels and checks that every row maps
+  back to the reference (here the query table, whose ids match). Requires no private data.
+settings:
+  default_compute: azureml:cpu-cluster
+jobs:
+  dataset:
+    type: command
+    component: ../components/dataset/component.yml
+    inputs:
+      mode: ground_truth
+      raw:
+        type: uri_folder
+        path: ../samples/ground_truth
+      reference_dataset:
+        type: uri_file
+        path: ../samples/query/query.tsv
+      match_by: id
+      coverage_threshold: 1.0
+      output_format: tsv
+    outputs:
+      output:
+        type: uri_folder
