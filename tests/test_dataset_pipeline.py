@@ -959,6 +959,7 @@ def test_run_dataset_max_records_keeps_head_of_file_records(tmp_path: Path) -> N
         train_fraction=0.5,
         val_fraction=0.25,
         max_records=5,
+        dedup=False,  # isolate the head-of-file cap: some head sequences collide (i%4)
     )
     curated = tmp_path / "curated"
     summary = run_dataset(fasta, tmp_path / "ref.txt", params, curated, tmp_path / "splits")

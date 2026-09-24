@@ -51,7 +51,7 @@ logger = logging.getLogger(__name__)
 # Emitted when the profiling-only input cap is active: islice takes a non-random head-of-file
 # prefix before any filtering, so a non-zero value silently discards the tail of the source.
 _MAX_RECORDS_WARNING = (
-    "max_records=%d is set: reading only the first N records in file order (a non-random "
+    "max_records is set: reading only the first %d records in file order (a non-random "
     "head-of-file prefix, applied before filtering/dedup/subsample; the rest of the source is "
     "discarded). This is a profiling/smoke knob -- unset it (0) for production data selection."
 )

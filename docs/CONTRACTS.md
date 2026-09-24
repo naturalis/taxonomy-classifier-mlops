@@ -28,7 +28,7 @@ One component with a `--mode` selector dispatches to three processing modes (see
 | `include_rank` | — | reference, ground_truth | Taxonomic rank to filter on (inclusion); unset keeps all records. |
 | `include_rank_values` | — | reference, ground_truth | Comma-separated values to keep at `include_rank` (case-insensitive). Records with a missing/unknown value at the rank are excluded. Required when `include_rank` is set. |
 | `subsample_stratify_rank` | `family` | reference | Rank used as the subsample stratum (family-preserving by default). |
-| `max_records` | `0` (no cap) | all | Profiling/smoke cap: reads the **first N records in file order** (a non-random head-of-file prefix, applied **before** filtering/dedup/subsample); the rest of the source is discarded. Leave `0` for production — a non-zero value silently drops the tail of the reference. |
+| `max_records` | `0` (no cap) | reference, query | Profiling/smoke cap: reads the **first N records in file order** (a non-random head-of-file prefix, applied **before** filtering/dedup/subsample); the rest of the source is discarded. Leave `0` for production — a non-zero value silently drops the tail of the reference. Ignored in `ground_truth` mode (`GroundTruthParams` has no such field). |
 | `taxonomy_cleaning` | `default_v1` | reference, ground_truth | Label-cleaning strategy. |
 | `match_by` | `id` | ground_truth | `id` \| `sequence_hash` referential key. |
 | `coverage_threshold` | `1.0` | ground_truth | Minimum matched fraction to pass. |
