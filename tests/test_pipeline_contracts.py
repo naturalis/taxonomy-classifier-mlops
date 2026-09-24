@@ -229,6 +229,19 @@ def test_dataset_params_crop_bounds_unset_is_allowed() -> None:
     assert params.crop_start is None and params.crop_end is None
 
 
+def test_dataset_params_reject_whitespace_only_include_values() -> None:
+    # Runtime filtering strips/drops blank values, so an all-whitespace tuple would
+    # collapse to an empty allow-set and silently drop every row. Reject it up front.
+    with pytest.raises(ValueError, match="at least one non-whitespace value"):
+        DatasetParams(
+            marker="co1",
+            refdb_source="BOLD",
+            refdb_snapshot="BOLD@2025-06",
+            include_rank="kingdom",
+            include_rank_values=("   ",),
+        )
+
+
 def test_data_processing_mode_covers_the_three_modes() -> None:
     from typing import get_args
 

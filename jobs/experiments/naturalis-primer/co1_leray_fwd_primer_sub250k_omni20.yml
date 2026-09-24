@@ -1,0 +1,193 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+experiment_name: h3-co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd
+display_name: h3-co1-e0-finetune_sub250K_1024-genus_animalia-lerayfwd-omni20
+description: 'CO1 variant using the forward-only Leray primer set (leray_coi_fwd): crop from mlCOIintF
+  to the sequence end (no reverse boundary), matching the reference extraction in the old spikes/cropped_database
+  script. Subsampled to ITS scale, Omni-DNA-20M.'
+settings:
+  default_compute: azureml:gpu-a100-ded
+  force_rerun: false
+jobs:
+  dataset:
+    type: command
+    component: ../../../components/dataset/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      conflict_policy: drop
+      crop_mode: primer
+      dedup: true
+      filter_marker: true
+      marker: CO1
+      max_ambiguous_fraction: 0.05
+      max_records: 1500000
+      min_length: 200
+      min_stratum_size: 2
+      output_format: tsv
+      primer_max_mismatches: 2
+      primer_set: leray_coi_fwd
+      rare_collapse: false
+      raw:
+        mode: ro_mount
+        path: azureml://datastores/projectdata/paths/BOLD/20260327/COI-5P
+        type: uri_folder
+      refdb_snapshot: '2026-03-27'
+      refdb_source: BOLD
+      reference_db:
+        mode: ro_mount
+        path: azureml://datastores/projectdata/paths/BOLD/20260327/BOLD_Public.27-Mar-2026.fasta.nal
+        type: uri_file
+      stratify: true
+      stratify_rank: family
+      subsample: true
+      subsample_max_per_family: 2000
+      subsample_min_per_family: 5
+      subsample_target: 250000
+      write_jsonl: false
+      include_rank: kingdom
+      include_rank_values: Animalia
+    outputs:
+      curated:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd/dataset/curated
+        type: uri_folder
+      curated_table:
+        mode: rw_mount
+        name: h3-co1-finetune-primer-curated-table-o20s-lf
+        type: uri_file
+      splits:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd/dataset/splits
+        type: uri_folder
+      train_ids:
+        mode: rw_mount
+        name: h3-co1-finetune-primer-train-ids-o20s-lf
+        type: uri_file
+      val_ids:
+        mode: rw_mount
+        name: h3-co1-finetune-primer-val-ids-o20s-lf
+        type: uri_file
+  dataset_ground_truth:
+    type: command
+    component: ../../../components/dataset/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      coverage_threshold: 1.0
+      match_by: id
+      mode: ground_truth
+      output_format: tsv
+      rare_collapse_ref:
+        path: ${{parent.jobs.dataset.outputs.preprocessing_config}}
+      raw:
+        mode: ro_mount
+        path: azureml://datastores/sequences/paths/CO1/20250522/CO1_2025-05-22_vs_curated_BOLD_2026-03-27_lca_result.tsv
+        type: uri_file
+      reference_dataset:
+        path: ${{parent.jobs.dataset_test_sequences.outputs.curated_table}}
+      write_jsonl: true
+      include_rank: kingdom
+      include_rank_values: Animalia
+    outputs:
+      output:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd/dataset_ground_truth/output
+        type: uri_folder
+  dataset_test_sequences:
+    type: command
+    component: ../../../components/dataset/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      conflict_policy: drop
+      dedup: true
+      filter_marker: true
+      marker: CO1
+      max_ambiguous_fraction: 0.05
+      min_length: 1
+      output_format: tsv
+      rare_collapse: false
+      raw:
+        mode: ro_mount
+        path: azureml://datastores/sequences/paths/CO1/20250522/CO1_2025-05-22.fasta
+        type: uri_file
+      refdb_snapshot: '2026-03-27'
+      refdb_source: BOLD
+      reference_db:
+        mode: ro_mount
+        path: azureml://datastores/projectdata/paths/BOLD/20260327/BOLD_Public.27-Mar-2026.fasta.nal
+        type: uri_file
+      stratify: false
+      subsample: false
+      taxonomy_cleaning: default_v1
+    outputs:
+      curated:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd/dataset_test_sequences/curated
+        type: uri_folder
+      curated_table:
+        mode: rw_mount
+        name: h3-co1-finetune-primer-test-sequences-curated-table-o20s-lf
+        type: uri_file
+      splits:
+        mode: rw_mount
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd/dataset_test_sequences/splits
+        type: uri_folder
+  evaluation:
+    type: command
+    component: ../../../components/evaluation/component.yml
+    compute: azureml:cpu-cluster
+    inputs:
+      expected_labels:
+        path: ${{parent.jobs.dataset_ground_truth.outputs.output}}
+      predictions:
+        path: ${{parent.jobs.inference.outputs.predictions}}
+      taxonomic_levels: kingdom,phylum,class,order,family,genus
+    outputs:
+      report:
+        mode: rw_mount
+        name: h3-co1-finetune-primer-evaluation-report-omnidna20-1024-genus-o20s-lf
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd/evaluation/report
+        type: uri_folder
+  inference:
+    type: command
+    component: ../../../components/inference/component.yml
+    inputs:
+      batch_size: 32
+      data:
+        path: ${{parent.jobs.dataset_test_sequences.outputs.curated_table}}
+      max_seq_length: 1024
+      model:
+        path: ${{parent.jobs.training.outputs.model_output}}
+      output_format: jsonl
+    outputs:
+      predictions:
+        mode: rw_mount
+        name: h3-co1-finetune-primer-predictions-omnidna20-1024-genus-o20s-lf
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd/inference/predictions
+        type: uri_folder
+  training:
+    type: command
+    component: ../../../components/training/component.yml
+    inputs:
+      batch_size: 32
+      data:
+        path: ${{parent.jobs.dataset.outputs.curated_table}}
+      encoder_mode: finetune
+      epochs: 10
+      learning_rate: 5e-05
+      max_seq_length: 1024
+      mixed_precision: fp16
+      model_name: zehui127/Omni-DNA-20M
+      num_workers: 0
+      preprocessing_config:
+        path: ${{parent.jobs.dataset.outputs.preprocessing_config}}
+      taxonomic_levels: kingdom,phylum,class,order,family,genus
+      train_ids:
+        path: ${{parent.jobs.dataset.outputs.train_ids}}
+      val_ids:
+        path: ${{parent.jobs.dataset.outputs.val_ids}}
+    outputs:
+      model_output:
+        mode: rw_mount
+        name: h3-co1-finetune-primer-omnidna20-1024-genus-o20s-lf
+        path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd/training/model_output
+        type: custom_model

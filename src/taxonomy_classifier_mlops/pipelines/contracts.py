@@ -56,6 +56,28 @@ class Port(BaseModel):
     optional: bool = False
 
 
+def _validate_include_filter(
+    include_rank: str | None, include_rank_values: tuple[str, ...] | None
+) -> None:
+    """Shared check: include_rank and include_rank_values are set together and valid."""
+    if (include_rank is None) != (include_rank_values is None):
+        raise ValueError(
+            "include_rank and include_rank_values must be set together or both left unset"
+        )
+    if include_rank is not None:
+        if include_rank not in SUPPORTED_TAXONOMIC_LEVELS:
+            raise ValueError(
+                f"include_rank {include_rank!r} is not a supported rank; "
+                f"choose from {SUPPORTED_TAXONOMIC_LEVELS}"
+            )
+        if not include_rank_values:
+            raise ValueError("include_rank_values must be non-empty when include_rank is set")
+        if not any(v.strip() for v in include_rank_values):
+            # Runtime filtering strips/drops blank values, so an all-whitespace tuple would
+            # silently become an empty allow-set and drop every row. Reject it up front.
+            raise ValueError("include_rank_values must contain at least one non-whitespace value")
+
+
 class DatasetParams(BaseModel):
     """Parameters for the Dataset component (clean, crop, split, register)."""
 
@@ -81,10 +103,16 @@ class DatasetParams(BaseModel):
         default=True,
         description="Keep only records whose header marker matches 'marker' (drops other loci).",
     )
-    include_kingdoms: tuple[str, ...] | None = Field(
+    include_rank: str | None = Field(
         default=None,
-        description="If set, keep only records whose kingdom is in this set "
-        "(case-insensitive). None keeps all kingdoms.",
+        description="Taxonomic rank to filter on (inclusion); None disables filtering. Records "
+        "whose value at this rank is not in include_rank_values are dropped, and empty/unknown "
+        "values at the rank are excluded.",
+    )
+    include_rank_values: tuple[str, ...] | None = Field(
+        default=None,
+        description="Allowed values at include_rank (case-insensitive); required when "
+        "include_rank is set.",
     )
     taxonomy_cleaning: str = Field(
         default="default_v1",
@@ -136,6 +164,10 @@ class DatasetParams(BaseModel):
         default=2000,
         ge=1,
         description="Maximum train ids kept per family (cap on over-represented families).",
+    )
+    subsample_stratify_rank: str = Field(
+        default="family",
+        description="Rank used as the subsample stratum; family-preserving by default.",
     )
     rare_collapse: bool = Field(
         default=False,
@@ -208,6 +240,12 @@ class DatasetParams(BaseModel):
                 "rare_min_genus must be <= rare_min_species; got "
                 f"{self.rare_min_genus} > {self.rare_min_species}"
             )
+        if self.subsample_stratify_rank not in SUPPORTED_TAXONOMIC_LEVELS:
+            raise ValueError(
+                f"subsample_stratify_rank {self.subsample_stratify_rank!r} is not a supported "
+                f"rank; choose from {SUPPORTED_TAXONOMIC_LEVELS}"
+            )
+        _validate_include_filter(self.include_rank, self.include_rank_values)
         return self
 
     def params_hash(self) -> str:
@@ -323,7 +361,21 @@ class GroundTruthParams(BaseModel):
         description="Training rare-collapse artifact to reuse so labels match the training "
         "label space; when null, no rare-collapse is applied.",
     )
+    include_rank: str | None = Field(
+        default=None,
+        description="Taxonomic rank to filter ground-truth rows on (inclusion); None disables. "
+        "Rows whose value at this rank is not in include_rank_values are dropped.",
+    )
+    include_rank_values: tuple[str, ...] | None = Field(
+        default=None,
+        description="Allowed values at include_rank (case-insensitive).",
+    )
     output_format: Literal["tsv", "parquet"] = Field(default="tsv")
+
+    @model_validator(mode="after")
+    def _check_include_filter(self) -> "GroundTruthParams":
+        _validate_include_filter(self.include_rank, self.include_rank_values)
+        return self
 
     def params_hash(self) -> str:
         """Return a deterministic sha256 over the canonicalized ground-truth parameters."""

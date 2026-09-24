@@ -54,7 +54,10 @@ inputs:
   filter_marker:
     type: boolean
     default: true
-  include_kingdoms:
+  include_rank:
+    type: string
+    optional: true
+  include_rank_values:
     type: string
     optional: true
   taxonomy_cleaning:
@@ -96,6 +99,9 @@ inputs:
   subsample_max_per_family:
     type: integer
     default: 2000
+  subsample_stratify_rank:
+    type: string
+    default: family
   rare_collapse:
     type: boolean
     default: false
@@ -164,7 +170,8 @@ command: >-
   --max-ambiguous-fraction ${{inputs.max_ambiguous_fraction}}
   --min-length ${{inputs.min_length}}
   --filter-marker ${{inputs.filter_marker}}
-  $[[--include-kingdoms ${{inputs.include_kingdoms}}]]
+  $[[--include-rank ${{inputs.include_rank}}]]
+  $[[--include-rank-values ${{inputs.include_rank_values}}]]
   --taxonomy-cleaning ${{inputs.taxonomy_cleaning}}
   --train-fraction ${{inputs.train_fraction}}
   --val-fraction ${{inputs.val_fraction}}
@@ -178,6 +185,7 @@ command: >-
   --subsample-target ${{inputs.subsample_target}}
   --subsample-min-per-family ${{inputs.subsample_min_per_family}}
   --subsample-max-per-family ${{inputs.subsample_max_per_family}}
+  --subsample-stratify-rank ${{inputs.subsample_stratify_rank}}
   --rare-collapse ${{inputs.rare_collapse}}
   --rare-min-genus ${{inputs.rare_min_genus}}
   --rare-min-species ${{inputs.rare_min_species}}
