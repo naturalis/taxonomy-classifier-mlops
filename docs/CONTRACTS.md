@@ -28,6 +28,7 @@ One component with a `--mode` selector dispatches to three processing modes (see
 | `include_rank` | — | reference, ground_truth | Taxonomic rank to filter on (inclusion); unset keeps all records. |
 | `include_rank_values` | — | reference, ground_truth | Comma-separated values to keep at `include_rank` (case-insensitive). Records with a missing/unknown value at the rank are excluded. Required when `include_rank` is set. |
 | `subsample_stratify_rank` | `family` | reference | Rank used as the subsample stratum (family-preserving by default). |
+| `max_records` | `0` (no cap) | all | Profiling/smoke cap: reads the **first N records in file order** (a non-random head-of-file prefix, applied **before** filtering/dedup/subsample); the rest of the source is discarded. Leave `0` for production — a non-zero value silently drops the tail of the reference. |
 | `taxonomy_cleaning` | `default_v1` | reference, ground_truth | Label-cleaning strategy. |
 | `match_by` | `id` | ground_truth | `id` \| `sequence_hash` referential key. |
 | `coverage_threshold` | `1.0` | ground_truth | Minimum matched fraction to pass. |
@@ -38,6 +39,11 @@ One component with a `--mode` selector dispatches to three processing modes (see
 > mode only drop rows whose label falls outside the selection; they do **not** re-run BLAST/LCA
 > against a smaller reference database. Kept rows keep their original full-database labels — read
 > filtered metrics as "model vs the original labels, limited to the kept rows."
+
+> **`max_records` is not a sampler.** It truncates to the first N records in file order via
+> `islice`, before any filtering, so it exists only to measure runtime/peak memory on a slice.
+> A non-zero value in a real run trains on a biased head-of-file prefix and silently omits every
+> record past the cut. Set it to `0` for production dataset builds.
 
 **Outputs** (mode-dependent; unused ports are written empty)
 

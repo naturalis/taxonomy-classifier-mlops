@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import random
 import sys
@@ -44,6 +45,16 @@ from .splitting import (
     subsample_train,
 )
 from .writers import CuratedTableWriter
+
+logger = logging.getLogger(__name__)
+
+# Emitted when the profiling-only input cap is active: islice takes a non-random head-of-file
+# prefix before any filtering, so a non-zero value silently discards the tail of the source.
+_MAX_RECORDS_WARNING = (
+    "max_records=%d is set: reading only the first N records in file order (a non-random "
+    "head-of-file prefix, applied before filtering/dedup/subsample; the rest of the source is "
+    "discarded). This is a profiling/smoke knob -- unset it (0) for production data selection."
+)
 
 # Sidecar sequence-hash width: 128 bits (32 hex chars) keeps dedup collisions negligible at
 # ~19M records while halving the in-memory hash footprint versus the full 64-char digest.
@@ -194,6 +205,7 @@ def _curate_pass1(
     """
     record_stream: Iterator[SequenceRecord] = iter_fasta_records(sources)
     if params.max_records > 0:
+        logger.warning(_MAX_RECORDS_WARNING, params.max_records)
         record_stream = islice(record_stream, params.max_records)
 
     units: list[LabelledUnit] = []
@@ -687,6 +699,7 @@ def run_query_dataset(
 
     record_stream = _iter_query_records(Path(raw))
     if params.max_records > 0:
+        logger.warning(_MAX_RECORDS_WARNING, params.max_records)
         record_stream = islice(record_stream, params.max_records)
 
     suffix = "parquet" if params.output_format == "parquet" else "tsv"
