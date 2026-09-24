@@ -127,6 +127,7 @@ class _Pass1Result:
     dropped_by_marker: int
     dropped: int
     dropped_by_filter: int
+    filter_cascade_corrected: int
     records_with_taxonomy: int
     curated_records: int
     rank_label_counts: dict[str, Counter[str]]
@@ -145,6 +146,22 @@ class _SplitResult:
     rare_collapse: RareCollapse
     rare_collapse_counts: dict[str, int]
     subsampled_train_count: int
+
+
+def _passes_include_filter(
+    taxonomy: Mapping[str, str],
+    include_rank: str | None,
+    include_values: set[str],
+) -> bool:
+    """Whether a record passes the inclusion filter, evaluated on *cascaded* taxonomy.
+
+    Both the reference and ground-truth paths call this on a cascade-cleaned taxonomy, so a
+    named rank beneath an unresolved ancestor reads as ``unknown`` and is excluded in both
+    (keeping the two filters in lock-step). ``include_rank`` unset keeps every record.
+    """
+    if include_rank is None:
+        return True
+    return (taxonomy.get(include_rank) or "").strip().lower() in include_values
 
 
 def _build_preprocessing_config(params: DatasetParams) -> PreprocessingConfig:
@@ -186,10 +203,14 @@ def _curate_pass1(
     dropped_by_filter = 0
     records_with_taxonomy = 0
     curated_records = 0
-    # Inclusion filter on one rank (case-insensitive); unset keeps all records. Missing or
-    # unknown values at the rank are excluded.
+    # Inclusion filter on one rank (case-insensitive); unset keeps all records. The filter is
+    # evaluated on the cascaded taxonomy so a named rank under an unresolved ancestor reads as
+    # ``unknown`` and is excluded -- matching ground-truth mode (see _passes_include_filter).
     include_rank = params.include_rank
     include_values = {v.strip().lower() for v in (params.include_rank_values or ()) if v.strip()}
+    cleaner = get_cleaner(params.taxonomy_cleaning)
+    # Records the cascade newly excludes vs a raw-header filter (parity bookkeeping).
+    filter_cascade_corrected = 0
     # Per-rank label tally over the curated rows, summarized into the manifest for
     # class-imbalance/error analysis (no label distribution was persisted before).
     rank_label_counts: dict[str, Counter[str]] = {rank: Counter() for rank in TAXONOMY_RANKS}
@@ -219,12 +240,20 @@ def _curate_pass1(
                     dropped += 1
                     continue
                 taxonomy = parse_header_taxonomy(record.header or "")
-                if (
-                    include_rank
-                    and (taxonomy.get(include_rank) or "").strip().lower() not in include_values
-                ):
-                    dropped_by_filter += 1
-                    continue
+                if include_rank is not None:
+                    cascaded = dict(
+                        zip(
+                            TAXONOMY_RANKS,
+                            cleaner.cascade([taxonomy.get(r, "") for r in TAXONOMY_RANKS]),
+                        )
+                    )
+                    if not _passes_include_filter(cascaded, include_rank, include_values):
+                        dropped_by_filter += 1
+                        # The raw header names the rank, but an unresolved ancestor collapses
+                        # it to ``unknown``; count it as a cascade-corrected exclusion.
+                        if (taxonomy.get(include_rank) or "").strip().lower() in include_values:
+                            filter_cascade_corrected += 1
+                        continue
                 curated_records += 1
                 if taxonomy:
                     records_with_taxonomy += 1
@@ -254,6 +283,7 @@ def _curate_pass1(
         dropped_by_marker=dropped_by_marker,
         dropped=dropped,
         dropped_by_filter=dropped_by_filter,
+        filter_cascade_corrected=filter_cascade_corrected,
         records_with_taxonomy=records_with_taxonomy,
         curated_records=curated_records,
         rank_label_counts=rank_label_counts,
@@ -447,6 +477,7 @@ def _build_manifest(
         "include_rank": params.include_rank,
         "include_rank_values": list(params.include_rank_values or []),
         "dropped_by_filter": pass1.dropped_by_filter,
+        "filter_cascade_corrected": pass1.filter_cascade_corrected,
         "curated_records": pass1.curated_records,
         "records_with_taxonomy": pass1.records_with_taxonomy,
         "dropped_records": pass1.dropped,
@@ -805,11 +836,9 @@ def run_ground_truth_dataset(
             low = normalize_tabular_row(row)
             ordered = [(low.get(rank) or "").strip() for rank in TAXONOMY_RANKS]
             cleaned = dict(zip(TAXONOMY_RANKS, cleaner.cascade(ordered)))
-            # Inclusion filter on cleaned labels; missing/unknown values at the rank are excluded.
-            if (
-                include_rank
-                and (cleaned.get(include_rank) or "").strip().lower() not in include_values
-            ):
+            # Inclusion filter on cascaded labels; a named rank under an unresolved ancestor
+            # reads as ``unknown`` and is excluded (shared with reference mode).
+            if not _passes_include_filter(cleaned, include_rank, include_values):
                 dropped_by_filter += 1
                 continue
             total += 1

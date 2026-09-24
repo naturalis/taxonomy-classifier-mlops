@@ -166,6 +166,63 @@ def test_run_dataset_include_rank_filter_keeps_only_selected(tmp_path: Path) -> 
     assert kingdoms == {"Fungi"}
 
 
+def test_include_filter_parity_reference_and_ground_truth_on_unknown_parent(tmp_path: Path) -> None:
+    # A named child under an unresolved ancestor (class=Insecta beneath phylum=unclassified) must
+    # be dropped by BOTH the reference (curated) and ground-truth filters when filtering on class:
+    # the cascade collapses the child to ``unknown`` in both paths, so the keep/drop decision is
+    # identical. R1/R2 are fully resolved Insecta (kept); R3 has an unresolved phylum (dropped).
+    fasta = tmp_path / "ref.fasta"
+    fasta.write_text(
+        ">DB|R1|H1 k__Animalia;p__Arthropoda;c__Insecta;o__Diptera;f__Culicidae;g__Aedes\n"
+        "ACGTACGTACGTAAAA\n"
+        ">DB|R2|H2 k__Animalia;p__Arthropoda;c__Insecta;o__Coleoptera;f__Carabidae;g__Cercyon\n"
+        "ACGTACGTACGTAAAC\n"
+        ">DB|R3|H3 k__Animalia;p__unclassified;c__Insecta;o__Diptera;f__Culicidae;g__Aedes\n"
+        "ACGTACGTACGTAAAG\n"
+    )
+    params = DatasetParams(
+        marker="co1",
+        refdb_source="BOLD",
+        refdb_snapshot="BOLD@2026-03",
+        filter_marker=False,
+        include_rank="class",
+        include_rank_values=("insecta",),
+        train_fraction=0.5,
+        val_fraction=0.25,
+    )
+    ref_summary = run_dataset(
+        fasta, tmp_path / "refdb.txt", params, tmp_path / "curated", tmp_path / "splits"
+    )
+    assert ref_summary["dropped_by_filter"] == 1  # R3: named class under an unresolved phylum
+    assert ref_summary["filter_cascade_corrected"] == 1  # dropped only because of the cascade
+    assert ref_summary["curated_records"] == 2
+
+    ref_tsv = tmp_path / "keys.tsv"
+    ref_tsv.write_text("id\tsequence\nR1\tACGT\nR2\tACGT\nR3\tACGT\n", encoding="utf-8")
+    gt = tmp_path / "gt.tsv"
+    gt.write_text(
+        "id\tkingdom\tphylum\tclass\torder\tfamily\tgenus\tspecies\n"
+        "R1\tAnimalia\tArthropoda\tInsecta\tDiptera\tCulicidae\tAedes\t\n"
+        "R2\tAnimalia\tArthropoda\tInsecta\tColeoptera\tCarabidae\tCercyon\t\n"
+        "R3\tAnimalia\tunclassified\tInsecta\tDiptera\tCulicidae\tAedes\t\n",
+        encoding="utf-8",
+    )
+    gt_summary = run_ground_truth_dataset(
+        gt,
+        GroundTruthParams(
+            reference_dataset=str(ref_tsv),
+            include_rank="class",
+            include_rank_values=("insecta",),
+        ),
+        tmp_path / "gt_out",
+    )
+    # Parity: the ground-truth filter drops exactly the same record (R3).
+    assert gt_summary["dropped_by_filter"] == 1
+    assert gt_summary["total_ground_truth"] == 2
+    kept = {r["id"] for r in _read_query_rows(tmp_path / "gt_out" / "ground_truth_labels.tsv")}
+    assert kept == {"R1", "R2"}
+
+
 def test_run_dataset_subsample_stratify_rank_threaded(tmp_path: Path) -> None:
     fasta = tmp_path / "unite.fasta"
     fasta.write_text(
