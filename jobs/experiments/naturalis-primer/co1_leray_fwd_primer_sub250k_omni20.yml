@@ -80,7 +80,7 @@ jobs:
         path: ${{parent.jobs.dataset.outputs.preprocessing_config}}
       raw:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/CO1/20250522/CO1_2025-05-22_vs_curated_BOLD_2026-03-27_lca_result.tsv
+        path: azureml://datastores/sequences/paths/CO1/20250522/CO1_2025-05-22_vs_curated_BOLD_2026-03-27_lca_result.tsv
         type: uri_file
       reference_dataset:
         path: ${{parent.jobs.dataset_test_sequences.outputs.curated_table}}
@@ -107,7 +107,7 @@ jobs:
       rare_collapse: false
       raw:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/CO1/20250522/CO1_2025-05-22.fasta
+        path: azureml://datastores/sequences/paths/CO1/20250522/CO1_2025-05-22.fasta
         type: uri_file
       refdb_snapshot: '2026-03-27'
       refdb_source: BOLD
@@ -144,7 +144,7 @@ jobs:
     outputs:
       report:
         mode: rw_mount
-        name: h3-co1-finetune-primer-evaluation-report-omnidna60-1024-genus-o20s-lf
+        name: h3-co1-finetune-primer-evaluation-report-omnidna20-1024-genus-o20s-lf
         path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd/evaluation/report
         type: uri_folder
   inference:
@@ -161,7 +161,7 @@ jobs:
     outputs:
       predictions:
         mode: rw_mount
-        name: h3-co1-finetune-primer-predictions-omnidna60-1024-genus-o20s-lf
+        name: h3-co1-finetune-primer-predictions-omnidna20-1024-genus-o20s-lf
         path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd/inference/predictions
         type: uri_folder
   training:
@@ -188,6 +188,6 @@ jobs:
     outputs:
       model_output:
         mode: rw_mount
-        name: h3-co1-finetune-primer-omnidna60-1024-genus-o20s-lf
+        name: h3-co1-finetune-primer-omnidna20-1024-genus-o20s-lf
         path: azureml://datastores/workspaceblobstore/paths/h3/co1-e0-finetune_sub250K_1024_animalia_primer_omni20_lerayfwd/training/model_output
         type: custom_model

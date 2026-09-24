@@ -30,13 +30,13 @@ jobs:
       rare_collapse: false
       raw:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
+        path: azureml://datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
         type: uri_file
       refdb_snapshot: '2025-02-19'
       refdb_source: UNITE
       reference_db:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
+        path: azureml://datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
         type: uri_file
       stratify: true
       stratify_rank: family
@@ -50,7 +50,7 @@ jobs:
     outputs:
       curated:
         mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi/dataset/curated
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi_fits7_fwd/dataset/curated
         type: uri_folder
       curated_table:
         mode: rw_mount
@@ -58,7 +58,7 @@ jobs:
         type: uri_file
       splits:
         mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi/dataset/splits
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi_fits7_fwd/dataset/splits
         type: uri_folder
       train_ids:
         mode: rw_mount
@@ -81,7 +81,7 @@ jobs:
         path: ${{parent.jobs.dataset.outputs.preprocessing_config}}
       raw:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/ITS/20260212/H2_results/h2_experiment2_200_lca.tsv
+        path: azureml://datastores/sequences/paths/ITS/20260212/H2_results/h2_experiment2_200_lca.tsv
         type: uri_file
       reference_dataset:
         path: ${{parent.jobs.dataset_test_sequences.outputs.curated_table}}
@@ -89,7 +89,7 @@ jobs:
     outputs:
       output:
         mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi/dataset_ground_truth/output
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi_fits7_fwd/dataset_ground_truth/output
         type: uri_folder
   dataset_test_sequences:
     type: command
@@ -106,13 +106,13 @@ jobs:
       rare_collapse: false
       raw:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/ITS/20260212/ITS_2026-02-12.fasta
+        path: azureml://datastores/sequences/paths/ITS/20260212/ITS_2026-02-12.fasta
         type: uri_file
       refdb_snapshot: '2025-02-19'
       refdb_source: UNITE
       reference_db:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
+        path: azureml://datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
         type: uri_file
       stratify: false
       subsample: false
@@ -120,7 +120,7 @@ jobs:
     outputs:
       curated:
         mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi/dataset_test_sequences/curated
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi_fits7_fwd/dataset_test_sequences/curated
         type: uri_folder
       curated_table:
         mode: rw_mount
@@ -128,7 +128,7 @@ jobs:
         type: uri_file
       splits:
         mode: rw_mount
-        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi/dataset_test_sequences/splits
+        path: azureml://datastores/workspaceblobstore/paths/h3/its-e0-finetune_sub250K_1024_primer_fungi_fits7_fwd/dataset_test_sequences/splits
         type: uri_folder
   evaluation:
     type: command

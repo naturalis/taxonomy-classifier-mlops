@@ -29,13 +29,13 @@ jobs:
       rare_collapse: false
       raw:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
+        path: azureml://datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
         type: uri_file
       refdb_snapshot: '2025-02-19'
       refdb_source: UNITE
       reference_db:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
+        path: azureml://datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
         type: uri_file
       stratify: true
       stratify_rank: family
@@ -80,7 +80,7 @@ jobs:
         path: ${{parent.jobs.dataset.outputs.preprocessing_config}}
       raw:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/ITS/20260212/H2_results/h2_experiment2_200_lca.tsv
+        path: azureml://datastores/sequences/paths/ITS/20260212/H2_results/h2_experiment2_200_lca.tsv
         type: uri_file
       reference_dataset:
         path: ${{parent.jobs.dataset_test_sequences.outputs.curated_table}}
@@ -107,13 +107,13 @@ jobs:
       rare_collapse: false
       raw:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/ITS/20260212/ITS_2026-02-12.fasta
+        path: azureml://datastores/sequences/paths/ITS/20260212/ITS_2026-02-12.fasta
         type: uri_file
       refdb_snapshot: '2025-02-19'
       refdb_source: UNITE
       reference_db:
         mode: ro_mount
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
+        path: azureml://datastores/projectdata/paths/UNITE/20250219/UNITE_public_all_19.02.2025.fasta
         type: uri_file
       stratify: false
       subsample: false
