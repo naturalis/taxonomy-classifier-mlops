@@ -1,6 +1,7 @@
 """F1 — per-rank classification F1 with macro and micro aggregation."""
 
 from collections import Counter
+from collections.abc import Mapping
 from numbers import Number
 
 import numpy as np
@@ -62,6 +63,14 @@ class F1Metric(Metric):
         result["mean_macro_f1"] = float(np.mean(macro_f1s)) if macro_f1s else 0.0
         result["mean_micro_f1"] = float(np.mean(micro_f1s)) if micro_f1s else 0.0
         return result
+
+    def comparable(self, result: Mapping[str, float | int]) -> dict[str, float]:
+        out: dict[str, float] = {"headline": float(result.get("mean_macro_f1", 0.0))}
+        for level in SUPPORTED_TAXONOMIC_LEVELS:
+            key = f"{level}_macro_f1"
+            if key in result:
+                out[level] = float(result[key])
+        return out
 
 
 register_metric("f1")(lambda _ctx: F1Metric())

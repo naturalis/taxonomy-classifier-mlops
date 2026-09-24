@@ -8,6 +8,9 @@ from taxonomy_classifier_mlops.evaluation.metrics.biological_consistency import 
 from taxonomy_classifier_mlops.evaluation.metrics.confidence_binning import ConfidenceBinningMetric
 from taxonomy_classifier_mlops.evaluation.metrics.f1 import F1Metric
 from taxonomy_classifier_mlops.evaluation.metrics.hierarchical_f1 import HierarchicalF1Metric
+from taxonomy_classifier_mlops.evaluation.metrics.over_classification import (
+    OverClassificationMetric,
+)
 
 # -- Fixtures ------------------------------------------------------------------
 
@@ -291,3 +294,35 @@ class TestMetricsFactory:
         factory = MetricsFactory(taxonomic_levels=["genus"], taxonomy_tree={})
         with pytest.raises(ValueError, match="Unsupported metric: nope"):
             factory.create_metric("nope")
+
+
+# -- Metric.comparable() projections --------------------------------------------
+
+
+class TestComparable:
+    def test_f1_headline_and_per_rank(self):
+        m = F1Metric()
+        m.update({"genus": "Aedes"}, {"genus": "Aedes"}, {}, {"genus": True})
+        comp = m.comparable(m.result())
+        assert "headline" in comp
+        assert "genus" in comp  # per-rank series present
+        assert comp["genus"] == pytest.approx(1.0)
+
+    def test_hierarchical_f1_has_headline(self):
+        m = HierarchicalF1Metric()
+        m.update({"genus": "Aedes"}, {"genus": "Aedes"}, {}, {"genus": True})
+        assert "headline" in m.comparable(m.result())
+
+    def test_biological_consistency_headline_only(self):
+        m = BiologicalConsistencyMetric(taxonomy_tree={})
+        assert set(m.comparable(m.result())) == {"headline"}
+
+    def test_over_classification_headline_is_mean_of_rates(self):
+        m = OverClassificationMetric(["genus", "species"])
+        comp = m.comparable(m.result())
+        assert "headline" in comp
+        assert "genus" in comp and "species" in comp
+
+    def test_confidence_binning_opts_out(self):
+        m = ConfidenceBinningMetric()
+        assert m.comparable(m.result()) == {}

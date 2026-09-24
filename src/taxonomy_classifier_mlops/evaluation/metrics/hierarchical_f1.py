@@ -1,5 +1,6 @@
 """Hierarchical F1 (hF1) — taxonomy-aware F1 using ancestor-set overlap."""
 
+from collections.abc import Mapping
 from numbers import Number
 
 from ...pipelines.contracts import SUPPORTED_TAXONOMIC_LEVELS
@@ -79,6 +80,14 @@ class HierarchicalF1Metric(Metric):
 
         result["mean_hf1"] = sum(rank_means) / len(rank_means) if rank_means else 0.0
         return result
+
+    def comparable(self, result: Mapping[str, float | int]) -> dict[str, float]:
+        out: dict[str, float] = {"headline": float(result.get("mean_hf1", 0.0))}
+        for level in SUPPORTED_TAXONOMIC_LEVELS:
+            key = f"mean_{level}_hf1"
+            if key in result:
+                out[level] = float(result[key])
+        return out
 
 
 register_metric("hierarchical_f1")(lambda _ctx: HierarchicalF1Metric())

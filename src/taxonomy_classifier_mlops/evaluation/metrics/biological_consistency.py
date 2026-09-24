@@ -1,6 +1,7 @@
 """Biological Consistency — rate of valid taxonomic paths in predictions."""
 
 from collections import Counter
+from collections.abc import Mapping
 from numbers import Number
 
 from ...pipelines.contracts import SUPPORTED_TAXONOMIC_LEVELS
@@ -74,6 +75,9 @@ class BiologicalConsistencyMetric(Metric):
                 result[f"violations_at_{level}"] = self._violations[level]
 
         return result
+
+    def comparable(self, result: Mapping[str, float | int]) -> dict[str, float]:
+        return {"headline": float(result.get("consistency_rate", 0.0))}
 
 
 register_metric("biological_consistency")(
