@@ -120,6 +120,10 @@ inputs:
   max_records:
     type: integer
     default: 0
+    description: >-
+      Cap input records read (0 = no cap). Reads the FIRST N records in file order -- a
+      non-random head-of-file prefix, applied before filtering/dedup/subsample; the rest of
+      the source is discarded. Profiling and smoke-test use only, not production data selection.
   preprocessing_config_ref:
     type: uri_file
     optional: true

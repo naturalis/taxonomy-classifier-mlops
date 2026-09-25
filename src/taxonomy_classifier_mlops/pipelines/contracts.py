@@ -195,8 +195,11 @@ class DatasetParams(BaseModel):
     max_records: int = Field(
         default=0,
         ge=0,
-        description="Cap the number of input records read from the stream (0 = no cap). "
-        "Use a non-zero value to measure runtime and peak memory on a sampled slice.",
+        description="Cap the number of input records read from the source (0 = no cap). "
+        "Reads the FIRST N records in file order -- a non-random head-of-file prefix, applied "
+        "before marker/length/ambiguity filtering, dedup, split, and subsample; the remainder "
+        "of the source is discarded. Profiling and smoke-test use only, not production data "
+        "selection (a non-zero value silently drops the tail of the reference).",
     )
 
     @model_validator(mode="after")
@@ -303,7 +306,11 @@ class QueryDatasetParams(BaseModel):
     min_length: int = Field(default=1, ge=1, description="Minimum sequence length after cropping.")
     output_format: Literal["tsv", "parquet"] = Field(default="tsv")
     max_records: int = Field(
-        default=0, ge=0, description="Cap the number of input records read (0 = no cap)."
+        default=0,
+        ge=0,
+        description="Cap the number of input records read (0 = no cap). Reads the FIRST N "
+        "records in file order -- a non-random head-of-file prefix, not a sample. Profiling "
+        "and smoke-test use only.",
     )
 
     @model_validator(mode="after")

@@ -939,6 +939,72 @@ def test_run_dataset_max_records_caps_input_and_reports_metrics(tmp_path: Path) 
 
 
 @pytest.mark.integration
+def test_run_dataset_max_records_keeps_head_of_file_records(tmp_path: Path) -> None:
+    from taxonomy_classifier_mlops.training.pipeline import read_taxonomy_rows
+
+    fasta = tmp_path / "many.fasta"
+    lines = []
+    for i in range(20):
+        seq = "ACGTACGTACGTACGTACGT" + "ACGT"[i % 4]
+        lineage = f"k__Fungi;p__Ascomycota;c__C;o__O;f__F;g__G{i};s__S{i}"
+        lines.append(f">UNITE|MF{i}|SH{i} {lineage}\n{seq}\n")
+    fasta.write_text("".join(lines))
+    params = DatasetParams(
+        marker="its",
+        refdb_source="UNITE",
+        refdb_snapshot="x",
+        filter_marker=False,
+        max_ambiguous_fraction=0.1,
+        min_length=1,
+        train_fraction=0.5,
+        val_fraction=0.25,
+        max_records=5,
+        dedup=False,  # isolate the head-of-file cap: some head sequences collide (i%4)
+    )
+    curated = tmp_path / "curated"
+    summary = run_dataset(fasta, tmp_path / "ref.txt", params, curated, tmp_path / "splits")
+    assert summary["input_records"] == 5
+    genera = {row["genus"] for row in read_taxonomy_rows(curated / "curated_taxonomy.tsv")}
+    # islice keeps the FIRST 5 records in file order, not an arbitrary sample of 5.
+    assert genera == {"G0", "G1", "G2", "G3", "G4"}
+
+
+@pytest.mark.integration
+def test_run_dataset_max_records_caps_before_filtering(tmp_path: Path) -> None:
+    from taxonomy_classifier_mlops.training.pipeline import read_taxonomy_rows
+
+    fasta = tmp_path / "mixed.fasta"
+    short, long = "ACGTACGT", "ACGTACGTACGTACGTACGTACGT"
+    lines = []
+    # Records 0-2 fail the min-length filter; the valid records 3-5 come after them.
+    for i in range(3):
+        lineage = f"k__Fungi;p__Ascomycota;c__C;o__O;f__F;g__Gshort{i};s__S"
+        lines.append(f">UNITE|S{i}|X {lineage}\n{short}\n")
+    for i in range(3):
+        lineage = f"k__Fungi;p__Ascomycota;c__C;o__O;f__F;g__Glong{i};s__S"
+        lines.append(f">UNITE|L{i}|X {lineage}\n{long}\n")
+    fasta.write_text("".join(lines))
+    params = DatasetParams(
+        marker="its",
+        refdb_source="UNITE",
+        refdb_snapshot="x",
+        filter_marker=False,
+        max_ambiguous_fraction=0.1,
+        min_length=20,
+        train_fraction=0.5,
+        val_fraction=0.25,
+        max_records=4,
+    )
+    curated = tmp_path / "curated"
+    summary = run_dataset(fasta, tmp_path / "ref.txt", params, curated, tmp_path / "splits")
+    # The cap precedes filtering: exactly the first 4 records are read (three dropped by
+    # min-length, the fourth kept), and records 5-6 past the cut are never seen.
+    assert summary["input_records"] == 4
+    genera = {row["genus"] for row in read_taxonomy_rows(curated / "curated_taxonomy.tsv")}
+    assert genera == {"Glong0"}
+
+
+@pytest.mark.integration
 def test_run_dataset_two_pass_emits_every_curated_row(tmp_path: Path) -> None:
     # The two-pass streaming build emits one curated-table row per curated record,
     # including sequence-duplicates (dedup only affects split id assignment). The temporary

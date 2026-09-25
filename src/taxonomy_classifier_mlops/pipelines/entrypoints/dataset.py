@@ -73,7 +73,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--rare-min-species", type=int, default=10)
     parser.add_argument("--output-format", choices=("tsv", "parquet"), default="tsv")
     parser.add_argument("--write-jsonl", type=_str2bool, default=True)
-    parser.add_argument("--max-records", type=int, default=0)
+    parser.add_argument(
+        "--max-records",
+        type=int,
+        default=0,
+        help="Cap input records read (0 = no cap). Reads the FIRST N in file order -- a "
+        "non-random head-of-file prefix, applied before filtering; profiling/smoke use only.",
+    )
     parser.add_argument("--curated", default=None)
     parser.add_argument("--splits", default=None)
     # Query / ground-truth mode: primary output folder and their specific inputs.
