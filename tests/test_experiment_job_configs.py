@@ -14,7 +14,7 @@ import yaml
 
 pytestmark = pytest.mark.unit
 
-_JOBS_DIR = Path(__file__).resolve().parents[1] / "jobs" / "experiments" / "naturalis-primer"
+_JOBS_DIR = Path(__file__).resolve().parents[1] / "jobs" / "experiments" / "primer"
 _PIPELINES = sorted(str(p) for p in _JOBS_DIR.glob("*.yml"))
 
 

@@ -1,7 +1,6 @@
 ---
 title: "ADR 002: Repo Split and Relationship to the Originating Project"
-description: "How the blueprint relates to naturalis/ai-sequence-identification and how history is handled"
-author: Naturalis
+description: "How the blueprint relates to its originating project and how history is handled"
 ms.date: 2026-08-27
 ms.topic: reference
 ---
@@ -14,7 +13,7 @@ ms.topic: reference
 
 ## Context
 
-The production MLOps pipeline originated in `naturalis/ai-sequence-identification`. We are
+The production MLOps pipeline originated in a separate research project. We are
 extracting it into this blueprint repository. Two questions follow: how the two repositories
 relate going forward, and whether commit history is carried over.
 

@@ -260,17 +260,7 @@ variable "projectdata_storage_accounts" {
     projectdata_storage_resource_group_name = string
   }))
 
-  default = [
-    {
-      projectdata_storage_account_name        = "stolargefilesdeva8usci"
-      projectdata_storage_resource_group_name = "rg-ai-seq-dev-a8usci"
-    }
-  ]
-
-  validation {
-    condition     = length(var.projectdata_storage_accounts) > 0
-    error_message = "projectdata_storage_accounts must contain at least one object."
-  }
+  default = []
 
   validation {
     condition = alltrue([
@@ -305,18 +295,7 @@ variable "datastore_definitions" {
     storage_account = string
   }))
 
-  default = [
-    {
-      datastore_name  = "projectdata"
-      filesystem_name = "referencedata"
-      storage_account = "stolargefilesdeva8usci"
-    },
-    {
-      datastore_name  = "sequences"
-      filesystem_name = "sequences"
-      storage_account = "stolargefilesdeva8usci"
-    },
-  ]
+  default = []
 
   validation {
     condition = alltrue([

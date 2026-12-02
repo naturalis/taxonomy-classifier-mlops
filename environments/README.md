@@ -1,7 +1,6 @@
 ---
 title: H3 Azure ML Environments
 description: Versioned CPU and GPU environment definitions for the H3 MVP pipelines, registered as Azure ML environments
-author: AI Sequence Identification Team
 ms.date: 2026-07-08
 ms.topic: how-to
 ---

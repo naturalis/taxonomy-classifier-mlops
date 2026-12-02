@@ -1,7 +1,6 @@
 ---
 title: Azure ML Pipeline Components
 description: Azure ML SDK v2 command components for the four pipeline stages
-author: Naturalis
 ms.date: 2026-08-27
 ms.topic: reference
 ---

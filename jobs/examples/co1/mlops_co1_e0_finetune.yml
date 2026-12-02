@@ -65,7 +65,7 @@ jobs:
     inputs:
       raw:
         type: uri_file
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/CO1/20250522/CO1_2025-05-22.fasta
+        path: azureml://datastores/sequences/paths/CO1/20250522/CO1_2025-05-22.fasta
         mode: ro_mount
       reference_db:
         type: uri_file
@@ -141,7 +141,7 @@ jobs:
       predictions: ${{parent.jobs.inference.outputs.predictions}}
       expected_labels:
         type: uri_file
-        path: azureml://subscriptions/61fc1530-1236-46e1-87d6-698d5edb186a/resourcegroups/rg-ai-seq-h1h3-dev-dl31x0/workspaces/mlws-ai-seq-dev-dl31x0/datastores/sequences/paths/CO1/20250522/CO1_2025-05-22_vs_curated_BOLD_2026-03-27_lca_result.tsv
+        path: azureml://datastores/sequences/paths/CO1/20250522/CO1_2025-05-22_vs_curated_BOLD_2026-03-27_lca_result.tsv
         mode: download
       taxonomic_levels: "kingdom,phylum,class,order,family,genus"
     outputs:

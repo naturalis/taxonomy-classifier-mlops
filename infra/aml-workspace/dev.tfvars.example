@@ -7,6 +7,7 @@
 # environment-specific storage account names.
 
 environment = "dev"
+subscription_id = "<subscription-id>"
 
 # Entra ID group object IDs. Replace with the groups for your tenant.
 platform_admin_group_object_ids = [
@@ -28,6 +29,14 @@ data_scientist_group_object_ids = [
 # quota of 16 vCPUs (4 nodes of NC4as_T4_v3, shared by Dedicated + LowPriority).
 # Request a quota increase before raising max_instances beyond this.
 aml_compute_clusters = {
+  cpu = {
+    name                     = "cpu-cluster"
+    vm_size                  = "STANDARD_D4S_V3"
+    vm_priority              = "Dedicated"
+    min_instances            = 0
+    max_instances            = 2
+    scale_down_idle_duration = "PT10M"
+  }
   # Primary LowPriority pool — cheap, preemptible.
   gpu_t4_lowpri = {
     name                     = "gpu-t4-lowpri"
@@ -66,38 +75,18 @@ aml_compute_clusters = {
   }
 }
 
-# Pre-existing ADLS Gen2 storage accounts that back projectdata-style datastores.
-# Each account must already exist with is_hns_enabled = true and the
-# containers referenced below in datastore_definitions.
-projectdata_storage_accounts = [
-  {
-    projectdata_storage_account_name        = "<reference-and-sequences-storage-account-name>"
-    projectdata_storage_resource_group_name = "<resource-group-containing-storage-account>"
-  },
-  {
-    projectdata_storage_account_name        = "<blastresults-storage-account-name>"
-    projectdata_storage_resource_group_name = "<resource-group-containing-storage-account>"
-  }
-]
+# Optional: add existing ADLS Gen2 accounts and containers when jobs require them.
+# Each datastore's storage_account must match a name in projectdata_storage_accounts.
+projectdata_storage_accounts = []
+datastore_definitions        = []
 
-# AML datastore definitions.
-#
-# storage_account must be the exact projectdata_storage_account_name value of an
-# entry in projectdata_storage_accounts above. Containers must already exist.
-datastore_definitions = [
-  {
-    datastore_name  = "projectdata"
-    filesystem_name = "referencedata"
-    storage_account = "<reference-and-sequences-storage-account-name>"
-  },
-  {
-    datastore_name  = "sequences"
-    filesystem_name = "sequences"
-    storage_account = "<reference-and-sequences-storage-account-name>"
-  },
-  {
-    datastore_name  = "blastresults"
-    filesystem_name = "blastresults"
-    storage_account = "<blastresults-storage-account-name>"
-  }
-]
+# Example (replace the empty lists above):
+# projectdata_storage_accounts = [{
+#   projectdata_storage_account_name        = "<storage-account-name>"
+#   projectdata_storage_resource_group_name = "<storage-resource-group>"
+# }]
+# datastore_definitions = [{
+#   datastore_name  = "projectdata"
+#   filesystem_name = "<existing-container>"
+#   storage_account = "<storage-account-name>"
+# }]

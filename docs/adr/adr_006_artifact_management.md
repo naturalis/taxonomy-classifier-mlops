@@ -1,14 +1,13 @@
 ---
 title: "ADR 006: Artifact Naming, Retention, and Run Linkage"
 description: "Records the naming and blob layout, retention lifecycle, and artifact-to-run linkage conventions for H3 MVP pipeline artifacts"
-author: Naturalis
 ms.date: 2026-07-08
 ms.topic: reference
 ---
 
 # ADR 006. Artifact Naming, Retention, and Run Linkage
 
-> Adapted from the `ai-sequence-identification` MLOps ADR 004.
+> Adapted from an earlier MLOps ADR 004.
 
 **Date**: 2026-07-08
 

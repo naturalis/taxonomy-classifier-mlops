@@ -1,7 +1,6 @@
 ---
 title: "ADR 003: Framework/Domain Package Split"
 description: "Separating the reusable MLOps framework from the taxonomy domain layer"
-author: Naturalis
 ms.date: 2026-08-27
 ms.topic: reference
 ---
