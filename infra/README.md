@@ -20,7 +20,7 @@ account and container, with a unique state key. The backend uses Entra authentic
 ## Prerequisites
 
 - Terraform >= 1.6 and the Azure CLI, authenticated to the subscription.
-- Terraform >= 1.7 to run the mocked infrastructure tests with `terraform test`.
+- To run the mocked infrastructure tests with `terraform test`, Terraform >= 1.7 is required.
 - Permission to create and manage the Azure ML workspace and supporting resources, and to
   access the pre-existing state storage account and container.
 - A `<env>.tfvars` file (gitignored) with the subscription, Entra group object IDs, compute
