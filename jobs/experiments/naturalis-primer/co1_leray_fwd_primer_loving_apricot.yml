@@ -1,4 +1,4 @@
-$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+$schema: https://azuremlschemas.azureedge.net/2.0.0/pipelineJob.schema.json
 type: pipeline
 experiment_name: h3-co1-e0-finetune_fullref_1024_animalia_primer_omni20_lerayfwd_nokingdom_final
 display_name: h3-co1-e0-finetune_fullref_1024-genus_animalia-lerayfwd-nokingdom-omni20-final
