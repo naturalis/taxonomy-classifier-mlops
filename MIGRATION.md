@@ -1,8 +1,11 @@
 # Migration plan and decision record
 
 This document tracks the extraction of the production MLOps pipeline from
-`naturalis/ai-sequence-identification` into this blueprint repository. It is the working
+an earlier project into this blueprint repository. It is the historical
 checklist during migration; durable decisions also live as ADRs under [docs/adr/](docs/adr).
+
+The infrastructure and backend arrangements below describe the original migration and have
+since changed; see [infra/README.md](infra/README.md) for current deployment instructions.
 
 ## Confirmed decisions
 
@@ -54,9 +57,9 @@ checklist during migration; durable decisions also live as ADRs under [docs/adr/
 
 ## Source mapping (originating project → blueprint)
 
-| Originating (`ai-sequence-identification`) | Blueprint |
+| Originating project | Blueprint |
 |--------------------------------------------|-----------|
-| `src/ai_sequence_identification/` | `src/taxonomy_classifier_mlops/` |
+| Original source package | `src/taxonomy_classifier_mlops/` |
 | `components/` | `components/` |
 | `jobs/` | `jobs/` (templated) |
 | `environments/` | `environments/` |

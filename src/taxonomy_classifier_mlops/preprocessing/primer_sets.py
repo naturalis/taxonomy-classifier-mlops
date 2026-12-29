@@ -77,7 +77,7 @@ register(
 # Forward-only ITS2: crop from the fITS7 site to the end of the sequence (empty reverse
 # -> reverse_primer resolves to None -> trim-to-end). fITS7 is the fungal-specific ITS2
 # forward primer; dropping the ITS4 reverse boundary matches the trim-to-end extraction used
-# to build the cropped UNITE database in ai-sequence-identification spikes/cropped_database.
+# to build the cropped UNITE database.
 register(
     PrimerSet(
         name="its2_fits7_fwd",
@@ -109,8 +109,7 @@ register(
 )
 # Forward-only Leray: crop from the mlCOIintF match to the end of the sequence (empty
 # reverse -> reverse_primer resolves to None -> trim-to-end). Matches the reference
-# extraction in ai-sequence-identification spikes/cropped_database/extract_primer_regions.py,
-# which trims the reverse (jgHCO2198) site rather than requiring it as a right boundary.
+# extraction that trims the reverse (jgHCO2198) site rather than requiring it as a right boundary.
 register(
     PrimerSet(
         name="leray_coi_fwd",

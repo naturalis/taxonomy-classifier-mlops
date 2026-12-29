@@ -1,7 +1,6 @@
 ---
 title: "ADR 009: Reference Database Validation (Consumer-Supplied)"
 description: "A pre-flight validation gate for the consumer-supplied reference database"
-author: Naturalis
 ms.date: 2026-08-27
 ms.topic: reference
 ---

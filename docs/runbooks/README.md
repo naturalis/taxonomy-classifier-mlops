@@ -9,14 +9,15 @@ See [infra/README.md](../../infra/README.md). In short:
 
 ```bash
 cd infra/aml-workspace
+cp dev.tfbackend.example dev.tfbackend  # configure existing state storage
 cp dev.tfvars.example dev.tfvars   # subscription, Entra groups, compute, datastores
-./deploy.sh dev            # plan (uses the committed dev.tfbackend)
-./deploy.sh dev --apply    # apply after review
+./deploy.sh dev            # plan using your backend and variables
+export TF_DATA_DIR="$PWD/.terraform/dev"
+terraform apply .tfplans/dev.tfplan  # review and apply the saved plan
 ```
 
-The `dev` and `stable` environments each have a committed `<env>.tfbackend`; pass `stable` in
-place of `dev` to target the stable environment. Outputs include the workspace name, resource
-group, storage, and container registry.
+For another environment, create its own backend and variable files. Outputs include the
+workspace name, resource group, storage, and container registry.
 
 ## 2. Register environments and components
 
@@ -63,7 +64,7 @@ az ml job validate --file jobs/mlops_smoke.yml --workspace-name "$WS" --resource
 az ml job create   --file jobs/mlops_smoke.yml --workspace-name "$WS" --resource-group "$RG"
 ```
 
-For a full run on Naturalis CO1, adapt an example under `jobs/examples/naturalis/` to your own
+For a full CO1 run, adapt an example under `jobs/examples/co1/` to your own
 reference/query data. Track progress in the Azure ML studio or with `az ml job show -n <run-name>`.
 
 ## 5. Read the evaluation report

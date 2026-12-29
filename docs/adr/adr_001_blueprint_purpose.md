@@ -1,7 +1,6 @@
 ---
 title: "ADR 001: Blueprint Purpose and Scope"
 description: "Why taxonomy-classifier-mlops exists, what it contains, and what it deliberately excludes"
-author: Naturalis
 ms.date: 2026-08-27
 ms.topic: reference
 ---
@@ -14,14 +13,14 @@ ms.topic: reference
 
 ## Context
 
-Naturalis runs taxonomy-classification experiments on Azure ML. The production MLOps pipeline
+The project runs taxonomy-classification experiments on Azure ML. The production MLOps pipeline
 for this — a four-stage dataset → training → inference → evaluation flow driven by typed
-contracts — grew inside the research project `naturalis/ai-sequence-identification`, entangled
+contracts — grew inside an earlier research project, entangled
 with hypothesis-specific experiments (H1 retrieval, H2 query pipeline), exploratory data
 analysis, and spikes.
 
 Reusing that pipeline for a new dataset, marker, or team meant copying files and untangling
-project-specific assumptions. We want a **self-contained blueprint** that any Naturalis team —
+project-specific assumptions. We want a **self-contained blueprint** that any team —
 or an AI agent — can clone, provision on Azure, and use to run and evaluate experiments, with
 clear documentation, diagrams, and decisions.
 
@@ -58,4 +57,4 @@ separable from the taxonomy domain layer (see [ADR 003](adr_003_framework_domain
 * The blueprint carries a clear boundary: contributions that are project- or hypothesis-specific
   do not belong here.
 * Consumers bring their own reference database and Azure subscription; the blueprint validates
-  and provisions rather than assuming Naturalis-internal resources.
+  and provisions rather than assuming organization-specific resources.

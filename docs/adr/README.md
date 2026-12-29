@@ -1,7 +1,6 @@
 ---
 title: Architecture Decision Records
 description: Index of architecture decision records for the taxonomy-classifier-mlops blueprint
-author: Naturalis
 ms.date: 2026-08-27
 ms.topic: reference
 ---
@@ -9,11 +8,9 @@ ms.topic: reference
 ## Architecture Decision Records
 
 This folder records the architecture decisions for the **taxonomy-classifier-mlops** blueprint:
-a reusable Naturalis MLOps setup for taxonomy-classification experimentation on Azure ML.
+a reusable MLOps setup for taxonomy-classification experimentation on Azure ML.
 
-The series starts fresh in this repository. Where a decision was first made in the originating
-project (`naturalis/ai-sequence-identification`, the "MLOps ADR 00X" series), the new ADR carries
-a one-line provenance note so the lineage stays traceable.
+The series starts fresh in this repository. Some decisions were adapted from an earlier project.
 
 | ADR | Title | Status |
 |-----|-------|--------|

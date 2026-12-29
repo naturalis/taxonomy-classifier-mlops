@@ -1,14 +1,13 @@
 ---
 title: "ADR 007: Testing Strategy and Validation Tooling"
 description: "Records the layered pytest test suite and the data and output validation tooling for the H3 MVP pipelines"
-author: Naturalis
 ms.date: 2026-07-08
 ms.topic: reference
 ---
 
 # ADR 007. Testing Strategy and Validation Tooling
 
-> Adapted from the `ai-sequence-identification` MLOps ADR 005.
+> Adapted from an earlier MLOps ADR 005.
 
 **Date**: 2026-07-08
 

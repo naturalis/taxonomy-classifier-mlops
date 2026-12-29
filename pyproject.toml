@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "taxonomy-classifier-mlops"
 version = "0.1.0"
-description = "Naturalis MLOps blueprint for taxonomy-classification experimentation on Azure ML"
+description = "MLOps blueprint for taxonomy-classification experimentation on Azure ML"
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.9",

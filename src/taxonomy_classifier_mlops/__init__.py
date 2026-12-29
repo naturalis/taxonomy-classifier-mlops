@@ -1,4 +1,4 @@
-"""Naturalis MLOps blueprint for taxonomy-classification experimentation on Azure ML.
+"""MLOps blueprint for taxonomy-classification experimentation on Azure ML.
 
 The package implements the four pipeline stages behind typed Pydantic contracts:
 

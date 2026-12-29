@@ -1,14 +1,13 @@
 ---
 title: "ADR 008: Dataset Processing Modes"
 description: "Records the three dataset processing modes (reference, query, ground-truth), their shared building blocks, and the parity and validation rules for the H3 dataset pipeline"
-author: Naturalis
 ms.date: 2026-08-13
 ms.topic: reference
 ---
 
 # ADR 008. Dataset Processing Modes
 
-> Adapted from the `ai-sequence-identification` MLOps ADR 007.
+> Adapted from an earlier MLOps ADR 007.
 
 **Date**: 2026-08-13
 

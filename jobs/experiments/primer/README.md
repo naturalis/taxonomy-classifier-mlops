@@ -1,4 +1,4 @@
-# Naturalis primer-cropped experiments (ITS2 / Leray CO1)
+# Primer-cropped experiments (ITS2 / Leray CO1)
 
 Pipeline configs that crop the reference to the **same primer window as the evaluation
 queries**, addressing the train/eval sequence-length mismatch found in the earlier
@@ -38,7 +38,4 @@ az ml job create -f co1_leray_primer_sub250k_omni20.yml -g <rg> -w <ws>
 az ml job create -f its_its2_primer_sub250k_omni20.yml -g <rg> -w <ws>
 ```
 
-## Provenance
-
-Captured from workspace `mlws-ai-seq-dev-dl31x0` runs and re-templated onto the repo
-components.
+These configurations were adapted from earlier runs to use the repository's components.

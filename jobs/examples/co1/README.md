@@ -1,7 +1,7 @@
-# Naturalis example jobs
+# CO1 example jobs
 
-These are the original Naturalis CO1 pipeline jobs, kept as **reference examples**. They
-reference **private Naturalis datastores** (`projectdata` for the BOLD reference database,
+These are CO1 pipeline jobs, kept as **reference examples**. They
+reference **project-specific datastores** (`projectdata` for the BOLD reference database,
 `sequences` for the CO1 query/LCA data) and some depend on prior-run artifacts, so they are
 **not runnable in a clean blueprint** without that data and setup.
 

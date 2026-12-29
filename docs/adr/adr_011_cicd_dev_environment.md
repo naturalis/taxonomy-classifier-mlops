@@ -1,14 +1,13 @@
 ---
 title: "ADR 011: CI Runner Environment and Devcontainer Reuse"
 description: "Records how the CI runner environment relates to the devcontainer and the Azure ML runtime environments"
-author: Naturalis
 ms.date: 2026-07-09
 ms.topic: reference
 ---
 
 # ADR 011. CI Runner Environment and Devcontainer Reuse
 
-> Adapted from the `ai-sequence-identification` MLOps ADR 006.
+> Adapted from an earlier MLOps ADR 006.
 
 **Date**: 2026-07-09
 

@@ -1,14 +1,13 @@
 ---
 title: "ADR 005: Pipeline Configuration and Secrets"
 description: "Records schema tooling, override precedence, config location and hashing, and the secrets boundary for the H3 MVP pipeline configs"
-author: Naturalis
 ms.date: 2026-07-08
 ms.topic: reference
 ---
 
 # ADR 005. Pipeline Configuration and Secrets
 
-> Adapted from the `ai-sequence-identification` MLOps ADR 003.
+> Adapted from an earlier MLOps ADR 003.
 
 **Date**: 2026-07-08
 
