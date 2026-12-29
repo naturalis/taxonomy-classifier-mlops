@@ -1,4 +1,10 @@
-# taxonomy-classifier-mlops
+
+<table>
+  <tr>
+    <td><img src="assets/logo.png" alt="Naturalis Biodiversity Center logo" width="180"></td>
+    <td><h1>Taxonomy Classifier MLOps</h1></td>
+  </tr>
+</table>
 
 An **MLOps blueprint** for taxonomy-classification experimentation on Azure ML.
 
