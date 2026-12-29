@@ -1,4 +1,4 @@
-$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+$schema: https://azuremlschemas.azureedge.net/2023-04-01/pipelineJob.schema.json
 type: pipeline
 experiment_name: h3-its-e0-finetune_sub250K_1024_primer_fungi_nokingdom_final
 display_name: h3-its-e0-finetune_sub250K_1024-primer-fungi-nokingdom-omni20-final
